@@ -12,3 +12,10 @@ AI Venture Analyst is a financial-analysis application. Contributions should fav
 ## Pull requests
 
 Describe the problem, implementation, validation, and any changes to financial assumptions or AI behavior. Prefer focused changes that can be reviewed independently.
+
+## Pre-merge checklist
+
+- [ ] Financial formulas include boundary-case coverage where applicable.
+- [ ] New metrics define behavior for missing or zero-valued inputs.
+- [ ] AI-generated claims remain traceable to source evidence.
+- [ ] Changes to assumptions are explicitly documented.
