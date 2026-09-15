@@ -12,8 +12,8 @@ from typing import Optional
 from app.models import FinancialSnapshot
 
 
-def safe_div(numerator: float, denominator: float) -> Optional[float]:
-    if denominator == 0:
+def safe_div(numerator: Optional[float], denominator: Optional[float]) -> Optional[float]:
+    if numerator is None or denominator is None or denominator == 0:
         return None
     return numerator / denominator
 
