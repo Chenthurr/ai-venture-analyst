@@ -41,7 +41,7 @@ def validate_file_signature(file_path: str, filename: str) -> None:
                     valid = "[Content_Types].xml" in names and any(n.startswith("xl/") for n in names)
     else:
         # CSV, TXT and Markdown are expected to be text, not binary payloads.
-        valid = b"\\x00" not in header
+        valid = b"\x00" not in header
         if valid:
             try:
                 with open(file_path, "r", encoding="utf-8") as source:
