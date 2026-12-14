@@ -102,6 +102,8 @@ async def upload_document(
         db.commit()
     except Exception:  # noqa: BLE001
         logger.exception("Document parsing failed for document %s", document.id)
+        db.rollback()
+        document = db.query(models.Document).filter(models.Document.id == document.id).first()
         document.status = "failed"
         document.error_message = "Parsing failed. Check that the file is valid and not corrupted."
         db.commit()
