@@ -27,6 +27,9 @@ def test_long_password_cannot_authenticate_using_shared_prefix():
     ("total_customers", -1),
     ("years_to_exit", 0),
     ("discount_rate", 0.03),
+    ("tax_rate", 1.01),
+    ("annual_capex", -1),
+    ("annual_depreciation_amortization", -1),
     ("anticipated_roi", 0),
 ])
 def test_financial_inputs_reject_invalid_values(field, value):
