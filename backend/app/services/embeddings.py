@@ -59,8 +59,8 @@ def embed_texts(texts: List[str]) -> List[List[float]]:
         batch = texts[i : i + batch_size]
         resp = client.embeddings.create(model=settings.openai_embedding_model, input=batch)
         data = sorted(resp.data, key=lambda item: item.index)
-        if len(data) != len(batch):
-            raise RuntimeError("Embedding provider returned an incomplete batch")
+        if len(data) != len(batch) or [item.index for item in data] != list(range(len(batch))):
+            raise RuntimeError("Embedding provider returned an incomplete or misindexed batch")
         for item in data:
             vector = _validate_vector(item.embedding, expected_dimension)
             if expected_dimension is None:
