@@ -147,7 +147,7 @@ def _financial_metrics_table(styles, metrics: Optional[dict]):
     rows = [
         ["Metric", "Value"],
         ["Gross Margin", _pct(metrics.get("gross_margin_pct"))],
-        ["Net Margin", _pct(metrics.get("net_margin_pct"))],
+        ["Operating Margin", _pct(metrics.get("operating_margin_pct", metrics.get("net_margin_pct")))],
         ["Net Burn (Monthly)", _money(metrics.get("net_burn_monthly"))],
         ["Runway", _num(metrics.get("runway_months"), " months") if metrics.get("runway_months") is not None else "Cash-flow positive"],
         ["CAC", _money(metrics.get("cac"))],
