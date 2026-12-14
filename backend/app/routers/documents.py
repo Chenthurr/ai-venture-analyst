@@ -165,9 +165,13 @@ def delete_document(
     user: models.User = Depends(get_current_user),
 ):
     get_project_or_404(project_id, db, user)
+    try:
+        normalized_document_id = str(uuid.UUID(document_id))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(status_code=404, detail="Document not found")
     doc = (
         db.query(models.Document)
-        .filter(models.Document.id == document_id, models.Document.project_id == project_id)
+        .filter(models.Document.id == normalized_document_id, models.Document.project_id == project_id)
         .first()
     )
     if not doc:
