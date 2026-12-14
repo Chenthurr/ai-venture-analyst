@@ -73,8 +73,9 @@ committee's working memo rather than a generic SaaS dashboard.
   in that project's own documents, with citations
 
 ### Financial Engine (real, unit-tested formulas)
-Gross margin, net margin, net burn rate, cash runway, CAC, LTV, LTV:CAC ratio,
-CAC payback period, EBITDA, break-even units/revenue, contribution margin,
+Gross margin, operating margin (the legacy `net_margin_pct` field is an alias,
+not true net income), net burn rate, cash runway, CAC, LTV, LTV:CAC ratio,
+CAC payback period, EBITDA (EBIT plus monthly D&A), break-even units/revenue, contribution margin,
 monthly churn rate, annualized revenue run rate.
 
 ### Valuation Engine (five real methodologies)
@@ -333,6 +334,7 @@ All formulas live in `backend/app/services/financial_engine.py` and
 `backend/tests/`. Key formulas:
 
 - **Gross Margin %** = (Revenue − COGS) / Revenue × 100
+- **Operating Margin %** = (Revenue − COGS − OpEx) / Revenue × 100
 - **Net Burn (monthly)** = OpEx + COGS − Revenue
 - **Runway (months)** = Cash Balance / Net Burn (undefined/∞ if profitable)
 - **CAC** = Sales & Marketing Spend / New Customers Acquired
