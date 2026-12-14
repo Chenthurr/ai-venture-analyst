@@ -185,6 +185,8 @@ class ValuationMethodResult(BaseModel):
 class ValuationOut(BaseModel):
     methods: List[ValuationMethodResult]
     blended_valuation: float
+    blend_method: str
+    included_method_range: Dict[str, Any]
 
 
 # ---------- Analysis ----------

@@ -40,6 +40,18 @@ export function ValuationPanel({ valuation }: { valuation: Valuation }) {
         </span>
       </div>
 
+      {valuation.included_method_range && (
+        <div className="px-4 py-3 border border-ink-border rounded text-xs text-paper-faint space-y-1">
+          <p>
+            Range across included methods: <span className="font-mono text-paper">
+              {formatUsd(valuation.included_method_range.low)} – {formatUsd(valuation.included_method_range.high)}
+            </span>
+          </p>
+          <p>{valuation.blend_method ?? "Equal-weight arithmetic mean"}. This spread is not a statistical confidence interval.</p>
+          <p>Included in blend: {valuation.included_method_range.included_methods.join(", ")}.</p>
+        </div>
+      )}
+
       <div className="space-y-2">
         {valuation.methods.map((m) => (
           <details key={m.method} className="border border-ink-border rounded group">
