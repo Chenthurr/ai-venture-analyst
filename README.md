@@ -344,6 +344,8 @@ All routes except `/auth/register` and `/auth/login` require
 
 ## Financial & Valuation Methodology
 
+Detailed DCF assumptions and valuation limitations are documented in [`docs/valuation-methodology.md`](docs/valuation-methodology.md).
+
 All formulas live in `backend/app/services/financial_engine.py` and
 `backend/app/services/valuation.py`, and are directly unit-tested in
 `backend/tests/`. Key formulas:
