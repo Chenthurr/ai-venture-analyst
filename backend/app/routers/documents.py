@@ -116,6 +116,8 @@ async def upload_document(
             chunks = chunk_text(text)
             if chunks:
                 embeddings = embed_texts(chunks)
+                if len(embeddings) != len(chunks):
+                    raise RuntimeError("Embedding service returned an incomplete batch")
                 for i, (content, embedding) in enumerate(zip(chunks, embeddings)):
                     db.add(models.DocumentChunk(
                         document_id=document.id,
@@ -124,7 +126,9 @@ async def upload_document(
                         content=content,
                         embedding=embedding,
                     ))
-            document.status = "embedded"
+                document.status = "embedded"
+            else:
+                document.status = "parsed"
             db.commit()
         except Exception:  # noqa: BLE001
             logger.exception("Document embedding failed for document %s", document.id)
