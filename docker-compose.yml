@@ -20,6 +20,9 @@ services:
 
   backend:
     build: ./backend
+    # Local development only: host bind-mount permissions vary by OS.
+    # The production image itself runs as the non-root app user.
+    user: "0:0"
     restart: unless-stopped
     env_file:
       - ./backend/.env
@@ -32,7 +35,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - uploads_data:/app/uploads
+      - ./backend/uploads:/app/uploads
 
   frontend:
     build: ./frontend
@@ -57,4 +60,3 @@ services:
 
 volumes:
   postgres_data:
-  uploads_data:
