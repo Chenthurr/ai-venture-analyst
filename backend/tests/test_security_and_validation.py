@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import FinancialSnapshotIn, UserCreate
+from app.schemas import FinancialSnapshotIn, ProjectCreate, UserCreate
 from app.security import hash_password, verify_password
 from app.models import FinancialSnapshot
 from app.services.financial_engine import compute_financial_metrics
