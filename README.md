@@ -225,7 +225,7 @@ lost when the instance restarts or is redeployed. Treat the free Render setup
 as a demo only; do not store important customer documents there. For production,
 use a persistent disk on a supported paid instance mounted at `/app/uploads`,
 or move uploads to durable object storage (for example, S3-compatible storage).
-The local Docker Compose setup already bind-mounts uploads to `backend/uploads`.
+The local Docker Compose setup uses a persistent named volume for uploads; direct local runs use `backend/uploads`.
 
 ### Quick start (Docker Compose)
 
