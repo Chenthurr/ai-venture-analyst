@@ -131,7 +131,9 @@ def berkus_method(scores: Dict[str, dict]) -> dict:
         "details": {"factors": breakdown, "max_possible": BERKUS_MAX_PER_FACTOR * 5},
         "notes": (
             "Assigns up to $500k per qualitative risk-reduction factor; "
-            "intended for pre-revenue or very early revenue startups."
+            "intended for pre-revenue or very early revenue startups. This implementation is a "
+            "score-based adaptation: AI category scores are mapped linearly to dollars. "
+            "It is not a milestone-by-milestone evidence assessment of the classical Berkus method."
         ),
     }
 
@@ -340,6 +342,18 @@ def compute_all_valuations(
     # since VC Method / DCF become more reliable at that point.
     has_revenue = fs.monthly_revenue > 0
     blend_pool = [m for m in methods if not (has_revenue and m["method"] == "Berkus Method")]
-    blended = sum(m["estimated_valuation"] for m in blend_pool) / len(blend_pool)
+    included_estimates = [m["estimated_valuation"] for m in blend_pool]
+    blended = sum(included_estimates) / len(included_estimates)
+    included_method_range = {
+        "low": round(min(included_estimates), 2),
+        "high": round(max(included_estimates), 2),
+        "included_methods": [m["method"] for m in blend_pool],
+        "is_confidence_interval": False,
+    }
 
-    return {"methods": methods, "blended_valuation": round(blended, 2)}
+    return {
+        "methods": methods,
+        "blended_valuation": round(blended, 2),
+        "blend_method": "Equal-weight arithmetic mean",
+        "included_method_range": included_method_range,
+    }
