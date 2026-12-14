@@ -23,6 +23,7 @@ export interface DocumentOut {
 
 export interface FinancialMetrics {
   gross_margin_pct: number;
+  operating_margin_pct: number;
   net_margin_pct: number;
   net_burn_monthly: number;
   runway_months: number | null;
