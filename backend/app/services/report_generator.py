@@ -168,8 +168,13 @@ def _valuation_table(styles, valuation: Optional[dict]):
     if not valuation:
         return [Paragraph("No valuation has been computed for this company yet.", styles["Muted"])]
     rows = [["Method", "Estimated Valuation"]]
+    method_notes = []
     for m in valuation.get("methods", []):
-        rows.append([m["method"], _money(m["estimated_valuation"])])
+        method_name = _safe_text(m.get("method", "Method"))
+        rows.append([method_name, _money(m.get("estimated_valuation"))])
+        note = m.get("notes")
+        if note:
+            method_notes.append(Paragraph(f"<b>{method_name}</b>: {_safe_text(note)}", styles["Muted"]))
     rows.append(["Blended Estimate", _money(valuation.get("blended_valuation"))])
     method_range = valuation.get("included_method_range") or {}
     if method_range:
@@ -190,6 +195,8 @@ def _valuation_table(styles, valuation: Optional[dict]):
     style.add("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")
     style.add("LINEABOVE", (0, -1), (-1, -1), 1, GOLD)
     table.setStyle(style)
+    if method_notes:
+        return [table, Spacer(1, 8), Paragraph("Methodology Notes", styles["SectionHeading"]), *method_notes]
     return [table]
 
 
