@@ -1,3 +1,4 @@
+import logging
 import os
 from typing import List
 
@@ -7,6 +8,8 @@ from sqlalchemy.orm import Session
 from app import models, schemas
 from app.database import get_db
 from app.deps import get_current_user, get_project_or_404
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -67,14 +70,20 @@ def delete_project(
     user: models.User = Depends(get_current_user),
 ):
     project = get_project_or_404(project_id, db, user)
-    # Uploaded files live outside the database; remove them before cascading rows.
-    for document in db.query(models.Document).filter(models.Document.project_id == project_id).all():
-        try:
-            if os.path.isfile(document.file_path):
-                os.remove(document.file_path)
-        except OSError:
-            # Keep deletion of the project authoritative; orphan cleanup can be retried.
-            pass
+    # Commit the database deletion first so a failed transaction never leaves
+    # live document records pointing at files that were already removed.
+    file_paths = [
+        document.file_path
+        for document in db.query(models.Document)
+        .filter(models.Document.project_id == project.id)
+        .all()
+    ]
     db.delete(project)
     db.commit()
+    for file_path in file_paths:
+        try:
+            if os.path.isfile(file_path):
+                os.remove(file_path)
+        except OSError:
+            logger.exception("Could not remove uploaded file after project deletion: %s", file_path)
     return None

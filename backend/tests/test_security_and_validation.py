@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import FinancialSnapshotIn, UserCreate
+from app.schemas import FinancialSnapshotIn, ProjectCreate, UserCreate
 from app.security import hash_password, verify_password
 from app.models import FinancialSnapshot
 from app.services.financial_engine import compute_financial_metrics
@@ -62,3 +62,14 @@ def test_empty_jwt_secret_is_replaced_with_random_secret():
     settings = Settings(_env_file=None, jwt_secret="")
     assert len(settings.jwt_secret) >= 32
     assert settings.jwt_secret != ""
+
+
+def test_user_email_is_normalized_and_full_name_is_trimmed():
+    payload = UserCreate(email="  TEST@Example.com  ", password="password123", full_name="  Alex Example  ")
+    assert str(payload.email) == "test@example.com"
+    assert payload.full_name == "Alex Example"
+
+
+def test_blank_company_name_is_rejected_after_trimming():
+    with pytest.raises(ValidationError):
+        ProjectCreate(company_name="   ")

@@ -41,6 +41,7 @@ def create_access_token(subject: str, expires_delta: Optional[timedelta] = None)
 def decode_access_token(token: str) -> Optional[str]:
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
-        return payload.get("sub")
+        subject = payload.get("sub")
+        return subject if isinstance(subject, str) and subject else None
     except JWTError:
         return None

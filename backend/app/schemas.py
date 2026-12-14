@@ -9,7 +9,20 @@ from pydantic import BaseModel, EmailStr, Field, field_validator, ConfigDict
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=72)
-    full_name: Optional[str] = None
+    full_name: Optional[str] = Field(default=None, max_length=120)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> EmailStr:
+        return str(value).strip().lower()
+
+    @field_validator("full_name")
+    @classmethod
+    def normalize_full_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
 
     @field_validator("password")
     @classmethod
@@ -42,6 +55,14 @@ class Token(BaseModel):
 
 class ProjectCreate(BaseModel):
     company_name: str = Field(min_length=1, max_length=160)
+
+    @field_validator("company_name")
+    @classmethod
+    def normalize_company_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Company name cannot be blank")
+        return cleaned
     industry: Optional[str] = Field(default=None, max_length=120)
     country: Optional[str] = Field(default=None, max_length=120)
     stage: Optional[str] = Field(default=None, max_length=40)
@@ -51,6 +72,16 @@ class ProjectCreate(BaseModel):
 
 class ProjectUpdate(BaseModel):
     company_name: Optional[str] = Field(default=None, min_length=1, max_length=160)
+
+    @field_validator("company_name")
+    @classmethod
+    def normalize_updated_company_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Company name cannot be blank")
+        return cleaned
     industry: Optional[str] = Field(default=None, max_length=120)
     country: Optional[str] = Field(default=None, max_length=120)
     stage: Optional[str] = Field(default=None, max_length=40)

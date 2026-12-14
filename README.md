@@ -217,6 +217,16 @@ embeddings) — model names are configurable via environment variables.
   — everything else, including the full financial and valuation engines,
   works without one)
 
+### Deployment storage warning
+
+The included Render Blueprint uses the free web-service plan and does not attach
+a persistent disk. Files uploaded to `UPLOAD_DIR` on that deployment can be
+lost when the instance restarts or is redeployed. Treat the free Render setup
+as a demo only; do not store important customer documents there. For production,
+use a persistent disk on a supported paid instance mounted at `/app/uploads`,
+or move uploads to durable object storage (for example, S3-compatible storage).
+The local Docker Compose setup bind-mounts uploads to `backend/uploads`; the local development container runs as root only to handle host-specific bind-mount permissions. The production image runs as a non-root user.
+
 ### Quick start (Docker Compose)
 
 ```bash
@@ -233,6 +243,8 @@ cp frontend/.env.example frontend/.env
 
 docker compose up --build
 ```
+
+Docker Compose stores uploaded files in `backend/uploads`, which is also the folder used when running the backend directly on your machine.
 
 - Frontend: http://localhost:3000
 - Backend API docs (Swagger UI): http://localhost:8000/docs
