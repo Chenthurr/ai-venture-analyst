@@ -37,7 +37,10 @@ def _validate_vector(vector, expected_dimension: int | None = None) -> List[floa
     for value in vector:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError("Embedding vector contains a non-numeric value")
-        number = float(value)
+        try:
+            number = float(value)
+        except OverflowError as exc:
+            raise ValueError("Embedding vector contains an out-of-range value") from exc
         if not math.isfinite(number):
             raise ValueError("Embedding vector contains a non-finite value")
         normalized.append(number)
@@ -123,8 +126,12 @@ def hybrid_search(
         raise ValueError("Search query must be a non-empty string")
     if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
         raise ValueError("top_k must be a positive integer")
+    if isinstance(dense_weight, bool) or not isinstance(dense_weight, (int, float)):
+        raise ValueError("dense_weight must be numeric")
     if not math.isfinite(dense_weight) or not 0 <= dense_weight <= 1:
         raise ValueError("dense_weight must be between 0 and 1")
+    if any(not isinstance(chunk, dict) or not isinstance(chunk.get("content"), str) for chunk in chunks):
+        raise ValueError("Every retrieval chunk must contain text content")
 
     query_embedding = embed_texts([query])[0]
     query_tokens = _tokenize(query)
