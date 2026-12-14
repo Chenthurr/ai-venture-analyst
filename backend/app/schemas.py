@@ -128,7 +128,8 @@ class FinancialSnapshotOut(FinancialSnapshotIn):
 
 class FinancialMetricsOut(BaseModel):
     gross_margin_pct: float
-    net_margin_pct: float
+    operating_margin_pct: float
+    net_margin_pct: float = Field(description="Legacy alias for operating_margin_pct; not true net margin.")
     net_burn_monthly: float
     runway_months: Optional[float]
     cac: Optional[float]

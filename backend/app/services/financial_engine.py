@@ -26,11 +26,12 @@ def compute_financial_metrics(fs: FinancialSnapshot) -> dict:
     gross_profit = revenue - cogs
     gross_margin_pct = (safe_div(gross_profit, revenue) or 0.0) * 100
 
-    # Net income (simplified: no separate interest/tax/D&A lines collected in v1,
-    # so operating income doubles as net income here; EBITDA below adds back
-    # nothing extra since D&A isn't separately captured yet).
-    net_income = gross_profit - opex
-    net_margin_pct = (safe_div(net_income, revenue) or 0.0) * 100
+    # Operating income is not true net income because interest and tax expense
+    # are not included in this operating KPI calculation.
+    operating_income = gross_profit - opex
+    operating_margin_pct = (safe_div(operating_income, revenue) or 0.0) * 100
+    # Keep the legacy field as an alias so existing clients do not break.
+    net_margin_pct = operating_margin_pct
 
     # Net burn: cash consumed per month. Positive = burning cash.
     net_burn_monthly = opex + cogs - revenue
@@ -63,8 +64,9 @@ def compute_financial_metrics(fs: FinancialSnapshot) -> dict:
         monthly_gross_profit_per_account = fs.avg_revenue_per_account * (gross_margin_pct / 100)
         cac_payback_months = safe_div(cac, monthly_gross_profit_per_account)
 
-    # EBITDA (monthly) -- v1 has no separate D&A input, so EBITDA == operating income.
-    ebitda_monthly = net_income
+    # EBITDA = EBIT + D&A. D&A is collected annually for DCF and converted to monthly.
+    monthly_depreciation = (fs.annual_depreciation_amortization or 0.0) / 12
+    ebitda_monthly = operating_income + monthly_depreciation
 
     # Break-even analysis (unit economics based). SQLAlchemy column defaults
     # are applied at INSERT time, so newly constructed, unpersisted model objects
@@ -86,6 +88,7 @@ def compute_financial_metrics(fs: FinancialSnapshot) -> dict:
 
     return {
         "gross_margin_pct": round(gross_margin_pct, 2),
+        "operating_margin_pct": round(operating_margin_pct, 2),
         "net_margin_pct": round(net_margin_pct, 2),
         "net_burn_monthly": round(net_burn_monthly, 2),
         "runway_months": round(runway_months, 1) if runway_months is not None else None,
