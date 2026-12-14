@@ -37,17 +37,30 @@ async def upload_document(
             detail=f"Unsupported file type '{ext}'. Supported: {sorted(SUPPORTED_EXTENSIONS)}",
         )
 
-    contents = await file.read()
-    size_mb = len(contents) / (1024 * 1024)
-    if size_mb > settings.max_upload_mb:
-        raise HTTPException(status_code=400, detail=f"File exceeds {settings.max_upload_mb}MB limit")
-
     project_dir = os.path.join(settings.upload_dir, project_id)
     os.makedirs(project_dir, exist_ok=True)
     stored_name = f"{uuid.uuid4()}{ext}"
     file_path = os.path.join(project_dir, stored_name)
-    with open(file_path, "wb") as f:
-        f.write(contents)
+
+    # Stream uploads to avoid buffering unbounded request bodies in memory.
+    max_bytes = settings.max_upload_mb * 1024 * 1024
+    bytes_written = 0
+    try:
+        with open(file_path, "wb") as destination:
+            while chunk := await file.read(1024 * 1024):
+                bytes_written += len(chunk)
+                if bytes_written > max_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"File exceeds {settings.max_upload_mb}MB limit",
+                    )
+                destination.write(chunk)
+    except Exception:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise
+    finally:
+        await file.close()
 
     file_type = detect_file_type(file.filename)
     document = models.Document(
