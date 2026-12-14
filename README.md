@@ -94,7 +94,10 @@ monthly churn rate, annualized revenue run rate.
 
 All five are shown side by side with calculation breakdowns. The current
 blended estimate is an equal-weight arithmetic average, not a statistically
-calibrated fair value. Stage benchmarks are fixed USD assumptions based on
+calibrated fair value. The UI and PDF also show the low/high spread across
+methods included in that average; this is a method range, not a confidence
+interval. The Berkus output is explicitly a score-based adaptation that maps
+AI category scores to dollars, not a classical milestone-evidence assessment. Stage benchmarks are fixed USD assumptions based on
 illustrative U.S. comparables; adapt them to geography, currency and market
 conditions before using the outputs. All outputs are exploratory estimates,
 not investment advice or an offer to buy or sell securities.
