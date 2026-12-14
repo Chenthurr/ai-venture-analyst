@@ -73,7 +73,7 @@ def compute_financial_metrics(fs: FinancialSnapshot) -> dict:
     break_even_revenue = None
     if fs.avg_price_per_unit > 0:
         contribution_margin_pct = safe_div(contribution_margin, fs.avg_price_per_unit)
-        if contribution_margin_pct and contribution_margin_pct != 0:
+        if contribution_margin > 0:
             contribution_margin_pct *= 100
             break_even_units = safe_div(fs.fixed_costs_monthly, contribution_margin)
             break_even_revenue = safe_div(fs.fixed_costs_monthly, contribution_margin / fs.avg_price_per_unit)
