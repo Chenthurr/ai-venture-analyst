@@ -21,7 +21,7 @@ def test_score_map_accepts_complete_bounded_scores():
     assert set(normalized) == set(SCORE_CATEGORIES)
 
 
-@pytest.mark.parametrize("score", [-1, 101, float("nan"), float("inf"), True, "80"])
+@pytest.mark.parametrize("score", [-1, 101, float("nan"), float("inf"), 10**1000, True, "80"])
 def test_score_map_rejects_invalid_score_values(score):
     values = make_scores(SCORE_CATEGORIES)
     values["founder_strength"]["score"] = score
