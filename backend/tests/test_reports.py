@@ -117,3 +117,19 @@ def test_pdf_reports_escape_untrusted_markup():
         project, analysis, analysis.financial_metrics, analysis.valuation
     )
     assert pdf_bytes.startswith(b"%PDF")
+
+
+def test_safe_text_escapes_reportlab_markup_and_ampersands():
+    assert report_generator._safe_text("<b>unsafe</b> & text") == "&lt;b&gt;unsafe&lt;/b&gt; &amp; text"
+
+
+def test_investor_report_escapes_untrusted_summary_and_citations():
+    project = make_project()
+    analysis = make_analysis(
+        executive_summary="<para>Injected markup & text</para>",
+        citations=[{"claim": "<b>claim</b> & text", "filename": "<img src=x>.pdf"}],
+    )
+    pdf_bytes = report_generator.generate_investor_report_pdf(
+        project, analysis, analysis.financial_metrics, analysis.valuation
+    )
+    assert pdf_bytes.startswith(b"%PDF")
