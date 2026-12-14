@@ -87,3 +87,22 @@ def test_annualized_revenue_run_rate():
     fs = make_snapshot(monthly_revenue=80_000)
     metrics = compute_financial_metrics(fs)
     assert metrics["annualized_revenue_run_rate"] == 960_000
+
+
+def test_operating_margin_is_explicit_and_legacy_net_margin_is_aliased():
+    fs = make_snapshot(monthly_revenue=100_000, monthly_cogs=30_000, monthly_operating_expenses=50_000)
+    metrics = compute_financial_metrics(fs)
+    assert metrics["operating_margin_pct"] == 20.0
+    assert metrics["net_margin_pct"] == metrics["operating_margin_pct"]
+
+
+def test_ebitda_adds_back_annual_depreciation_monthly():
+    fs = make_snapshot(
+        monthly_revenue=100_000,
+        monthly_cogs=30_000,
+        monthly_operating_expenses=50_000,
+        annual_depreciation_amortization=12_000,
+    )
+    metrics = compute_financial_metrics(fs)
+    # EBIT is $20k/month; monthly D&A add-back is $1k.
+    assert metrics["ebitda_monthly"] == 21_000.0
