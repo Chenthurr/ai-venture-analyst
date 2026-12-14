@@ -244,6 +244,10 @@ cp frontend/.env.example frontend/.env
 docker compose up --build
 ```
 
+Docker Compose stores uploaded files in the persistent `uploads_data` named
+volume; this is separate from the `backend/uploads` folder used when running
+the backend directly on your machine.
+
 - Frontend: http://localhost:3000
 - Backend API docs (Swagger UI): http://localhost:8000/docs
 - Through the NGINX proxy: http://localhost
