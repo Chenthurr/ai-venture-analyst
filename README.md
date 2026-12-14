@@ -83,14 +83,20 @@ monthly churn rate, annualized revenue run rate.
    capped at $2.5M, for pre-/early-revenue companies
 3. **VC Method** — terminal value from projected exit-year ARR × exit
    multiple, divided by anticipated ROI, minus investment requested
-4. **Discounted Cash Flow** — multi-year free cash flow projection with
-   operating-leverage opex assumptions, discounted at a configurable rate,
-   plus a Gordon Growth terminal value
+4. **Simplified DCF proxy** — multi-year operating-cash-flow proxy derived from
+   gross margin and an explicit opex operating-leverage assumption. It is not
+   a full unlevered free cash flow model because taxes, D&A, CapEx and working
+   capital are not collected. Terminal value is suppressed unless the discount
+   rate exceeds terminal growth by at least 2 percentage points.
 5. **Risk Factor Summation** — stage base valuation adjusted ±$250k per
    risk category, rated -2 to +2 from the AI's risk scores
 
-All five are computed and shown side by side with full calculation
-breakdowns, plus a blended estimate.
+All five are shown side by side with calculation breakdowns. The current
+blended estimate is an equal-weight arithmetic average, not a statistically
+calibrated fair value. Stage benchmarks are fixed USD assumptions based on
+illustrative U.S. comparables; adapt them to geography, currency and market
+conditions before using the outputs. All outputs are exploratory estimates,
+not investment advice or an offer to buy or sell securities.
 
 ### Dashboard
 - Conviction Gauge (this app's signature visual): a semi-circle dial showing
@@ -258,7 +264,7 @@ npm run dev
 | Variable | Description | Default |
 |---|---|---|
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@db:5432/venture_analyst` |
-| `JWT_SECRET` | Secret used to sign auth tokens — **change this** | `CHANGE_ME_IN_PRODUCTION` |
+| `JWT_SECRET` | Stable random secret used to sign auth tokens; set this in every persistent deployment | *(ephemeral random secret if omitted)* |
 | `JWT_ALGORITHM` | JWT signing algorithm | `HS256` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime | `1440` |
 | `OPENAI_API_KEY` | Required for AI Analysis / Chat | *(empty)* |
@@ -331,12 +337,14 @@ All formulas live in `backend/app/services/financial_engine.py` and
 - **CAC Payback (months)** = CAC / (ARPA × Gross Margin %)
 - **Break-even (units)** = Fixed Costs / (Price − Variable Cost per Unit)
 - **VC Method** = (Terminal ARR × Exit Multiple / Anticipated ROI) − Investment Requested
-- **DCF** = Σ discounted yearly free cash flow + discounted Gordon Growth terminal value
+- **DCF proxy** = Σ discounted operating-cash-flow proxy + discounted Gordon Growth terminal value (subject to a minimum discount-rate spread)
 
-See the source files for full detail and inline documentation of every
-assumption (e.g. the stage-based comparable valuations used as a Scorecard/
-Risk-Factor-Summation baseline are editable constants, not hidden magic
-numbers).
+Important limitations: the current DCF output is a simplified operating-cash-flow
+proxy, not unlevered free cash flow; it omits taxes, depreciation and amortization,
+capital expenditure and changes in working capital. The blended estimate is an
+equal-weight average of methods with different suitability by stage. Stage
+benchmarks are illustrative fixed USD assumptions. Do not treat any result as a
+standalone investment recommendation. See the source for each assumption.
 
 ---
 
@@ -390,8 +398,8 @@ priority order, the next increments are:
    expenses, growth, KPIs, and scores for BI tooling.
 5. **Cap table & ownership modeling.**
 6. **Auth hardening** — httpOnly cookie sessions instead of localStorage
-   JWT storage, refresh tokens, and role-based access control for
-   multi-user firms (analyst / partner / admin roles).
+   JWT storage, refresh tokens, rate limiting and role-based access control
+   for multi-user firms (analyst / partner / admin roles).
 7. **shadcn/ui component migration** — the current UI primitives
    (`src/components/ui.tsx`) are hand-rolled Tailwind components in the
    shadcn style; wiring up the actual shadcn CLI/registry is a mechanical
