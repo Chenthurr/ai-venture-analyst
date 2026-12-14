@@ -1,15 +1,22 @@
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 # ---------- Auth ----------
 
 class UserCreate(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=72)
     full_name: Optional[str] = None
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must not exceed 72 UTF-8 bytes")
+        return value
 
 
 class UserLogin(BaseModel):
@@ -84,25 +91,25 @@ class DocumentOut(BaseModel):
 
 class FinancialSnapshotIn(BaseModel):
     label: Optional[str] = "Current"
-    monthly_revenue: float = 0
-    monthly_cogs: float = 0
-    monthly_operating_expenses: float = 0
-    cash_balance: float = 0
-    new_customers_this_month: int = 0
-    total_customers: int = 0
-    churned_customers_this_month: int = 0
-    sales_marketing_spend: float = 0
-    avg_revenue_per_account: float = 0
-    avg_price_per_unit: float = 0
-    avg_variable_cost_per_unit: float = 0
-    fixed_costs_monthly: float = 0
-    projected_annual_growth_rate: float = 0.20
-    discount_rate: float = 0.35
-    exit_multiple_revenue: float = 5.0
-    years_to_exit: int = 5
-    anticipated_roi: float = 10.0
-    investment_amount_requested: float = 0
-    industry_revenue_multiple: float = 6.0
+    monthly_revenue: float = Field(default=0, ge=0)
+    monthly_cogs: float = Field(default=0, ge=0)
+    monthly_operating_expenses: float = Field(default=0, ge=0)
+    cash_balance: float = Field(default=0, ge=0)
+    new_customers_this_month: int = Field(default=0, ge=0)
+    total_customers: int = Field(default=0, ge=0)
+    churned_customers_this_month: int = Field(default=0, ge=0)
+    sales_marketing_spend: float = Field(default=0, ge=0)
+    avg_revenue_per_account: float = Field(default=0, ge=0)
+    avg_price_per_unit: float = Field(default=0, ge=0)
+    avg_variable_cost_per_unit: float = Field(default=0, ge=0)
+    fixed_costs_monthly: float = Field(default=0, ge=0)
+    projected_annual_growth_rate: float = Field(default=0.20, ge=-1, le=10)
+    discount_rate: float = Field(default=0.35, gt=0.03, le=2)
+    exit_multiple_revenue: float = Field(default=5.0, ge=0)
+    years_to_exit: int = Field(default=5, ge=1, le=30)
+    anticipated_roi: float = Field(default=10.0, gt=0)
+    investment_amount_requested: float = Field(default=0, ge=0)
+    industry_revenue_multiple: float = Field(default=6.0, ge=0)
 
 
 class FinancialSnapshotOut(FinancialSnapshotIn):

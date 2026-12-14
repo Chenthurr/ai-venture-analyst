@@ -66,17 +66,21 @@ def compute_financial_metrics(fs: FinancialSnapshot) -> dict:
     # EBITDA (monthly) -- v1 has no separate D&A input, so EBITDA == operating income.
     ebitda_monthly = net_income
 
-    # Break-even analysis (unit economics based)
-    contribution_margin = fs.avg_price_per_unit - fs.avg_variable_cost_per_unit
+    # Break-even analysis (unit economics based). SQLAlchemy column defaults
+    # are applied at INSERT time, so newly constructed, unpersisted model objects
+    # can still contain None for optional inputs.
+    unit_price = fs.avg_price_per_unit or 0.0
+    variable_cost = fs.avg_variable_cost_per_unit or 0.0
+    fixed_costs = fs.fixed_costs_monthly or 0.0
+    contribution_margin = unit_price - variable_cost
     contribution_margin_pct = None
     break_even_units = None
     break_even_revenue = None
-    if fs.avg_price_per_unit > 0:
-        contribution_margin_pct = safe_div(contribution_margin, fs.avg_price_per_unit)
-        if contribution_margin_pct and contribution_margin_pct != 0:
-            contribution_margin_pct *= 100
-            break_even_units = safe_div(fs.fixed_costs_monthly, contribution_margin)
-            break_even_revenue = safe_div(fs.fixed_costs_monthly, contribution_margin / fs.avg_price_per_unit)
+    if unit_price > 0:
+        contribution_margin_pct = safe_div(contribution_margin, unit_price) * 100
+        if contribution_margin > 0:
+            break_even_units = safe_div(fixed_costs, contribution_margin)
+            break_even_revenue = safe_div(fixed_costs, contribution_margin / unit_price)
 
     annualized_revenue_run_rate = revenue * 12
 
