@@ -337,7 +337,7 @@ All formulas live in `backend/app/services/financial_engine.py` and
 - **CAC Payback (months)** = CAC / (ARPA × Gross Margin %)
 - **Break-even (units)** = Fixed Costs / (Price − Variable Cost per Unit)
 - **VC Method** = (Terminal ARR × Exit Multiple / Anticipated ROI) − Investment Requested
-- **DCF proxy** = Σ discounted operating-cash-flow proxy + discounted Gordon Growth terminal value (subject to a minimum discount-rate spread)
+- **DCF** = Σ discounted unlevered free cash flow + discounted Gordon Growth terminal value (subject to a minimum discount-rate spread)
 
 Important limitations: DCF uses user-supplied tax, D&A, CapEx and working-capital
 assumptions; D&A, CapEx and change in NWC are scaled with projected revenue.
