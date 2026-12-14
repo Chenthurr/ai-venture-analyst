@@ -224,8 +224,8 @@ cd ai-venture-analyst
 
 # Backend config
 cp backend/.env.example backend/.env
-# Edit backend/.env and set OPENAI_API_KEY (and a real JWT_SECRET for anything
-# beyond local testing)
+# Edit backend/.env and set OPENAI_API_KEY. For a persistent deployment, set
+# JWT_SECRET to a stable random value (e.g. openssl rand -hex 32).
 
 # Frontend config
 cp frontend/.env.example frontend/.env
@@ -244,7 +244,8 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # then edit DATABASE_URL to point at a local Postgres
-alembic upgrade head\nuvicorn app.main:app --reload
+alembic upgrade head
+uvicorn app.main:app --reload
 ```
 
 ### Running the frontend locally without Docker
