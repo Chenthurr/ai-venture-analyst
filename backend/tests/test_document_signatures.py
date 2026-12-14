@@ -28,3 +28,15 @@ def test_text_upload_rejects_binary_null_bytes(tmp_path: Path):
     path.write_bytes(b"hello\x00world")
     with pytest.raises(ValueError, match="does not match"):
         validate_file_signature(str(path), "binary.txt")
+
+
+def test_office_document_rejects_zip_bomb_ratio(tmp_path: Path):
+    import zipfile
+
+    path = tmp_path / "suspicious.xlsx"
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", b"<Types/>")
+        archive.writestr("xl/workbook.xml", b"A" * 2_000_000)
+
+    with pytest.raises(ValueError, match="compression ratio"):
+        validate_file_signature(str(path), "suspicious.xlsx")
