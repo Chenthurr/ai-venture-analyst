@@ -12,6 +12,7 @@ from app.deps import get_current_user, get_project_or_404
 from app.services.document_parser import (
     SUPPORTED_EXTENSIONS,
     detect_file_type,
+    validate_file_signature,
     parse_document,
     chunk_text,
 )
@@ -61,6 +62,13 @@ async def upload_document(
         raise
     finally:
         await file.close()
+
+    try:
+        validate_file_signature(file_path, file.filename)
+    except ValueError as exc:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     file_type = detect_file_type(file.filename)
     document = models.Document(
