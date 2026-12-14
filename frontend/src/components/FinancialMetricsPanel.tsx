@@ -12,14 +12,16 @@ function fmtRatio(n: number | null, suffix = "x") {
 }
 
 export function FinancialMetricsPanel({ metrics }: { metrics: FinancialMetrics }) {
+  // Older saved reports predate the explicit operating_margin_pct field.
+  const operatingMargin = metrics.operating_margin_pct ?? metrics.net_margin_pct;
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
       <Stat label="Gross Margin" value={metrics.gross_margin_pct.toFixed(1)} suffix="%" />
       <Stat
         label="Operating Margin"
-        value={metrics.operating_margin_pct.toFixed(1)}
+        value={operatingMargin.toFixed(1)}
         suffix="%"
-        tone={metrics.operating_margin_pct >= 0 ? "positive" : "negative"}
+        tone={operatingMargin >= 0 ? "positive" : "negative"}
       />
       <Stat
         label="Net Burn / mo"
