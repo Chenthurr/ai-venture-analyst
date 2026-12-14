@@ -25,6 +25,6 @@ def test_document_signature_rejects_extension_mismatch(tmp_path: Path, filename:
 
 def test_text_upload_rejects_binary_null_bytes(tmp_path: Path):
     path = tmp_path / "binary.txt"
-    path.write_bytes(b"hello\\x00world")
+    path.write_bytes(b"hello\x00world")
     with pytest.raises(ValueError, match="does not match"):
         validate_file_signature(str(path), "binary.txt")
