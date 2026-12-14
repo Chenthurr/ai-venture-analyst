@@ -205,7 +205,7 @@ def _swot_block(styles, swot: Optional[dict]):
         if items:
             flow.append(
                 ListFlowable(
-                    [ListItem(Paragraph(i, styles["Body"])) for i in items],
+                    [ListItem(Paragraph(_safe_text(i), styles["Body"])) for i in items],
                     bulletType="bullet",
                     leftIndent=14,
                 )
@@ -348,7 +348,7 @@ def generate_board_report_pdf(
     if threats or weaknesses:
         flow.append(
             ListFlowable(
-                [ListItem(Paragraph(i, styles["Body"])) for i in (weaknesses + threats)],
+                [ListItem(Paragraph(_safe_text(i), styles["Body"])) for i in (weaknesses + threats)],
                 bulletType="bullet",
                 leftIndent=14,
             )
@@ -395,7 +395,7 @@ def generate_investor_report_pdf(
     if opportunities:
         flow.append(
             ListFlowable(
-                [ListItem(Paragraph(i, styles["Body"])) for i in opportunities],
+                [ListItem(Paragraph(_safe_text(i), styles["Body"])) for i in opportunities],
                 bulletType="bullet",
                 leftIndent=14,
             )
