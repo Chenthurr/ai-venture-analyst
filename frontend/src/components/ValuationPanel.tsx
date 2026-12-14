@@ -48,6 +48,7 @@ export function ValuationPanel({ valuation }: { valuation: Valuation }) {
             </span>
           </p>
           <p>{valuation.blend_method ?? "Equal-weight arithmetic mean"}. This spread is not a statistical confidence interval.</p>
+          <p>Included in blend: {valuation.included_method_range.included_methods.join(", ")}.</p>
         </div>
       )}
 
