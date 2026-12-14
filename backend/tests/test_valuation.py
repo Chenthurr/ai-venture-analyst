@@ -207,3 +207,24 @@ def test_dcf_negative_ebit_has_no_cash_tax_assumption():
     )
     result = dcf_method(fs)
     assert result["details"]["yearly_projection"][0]["cash_taxes"] == 0
+
+
+def test_valuation_reports_included_method_range_and_blend_method():
+    fs = make_snapshot(monthly_revenue=40_000)
+    result = compute_all_valuations(fs, "seed", AVERAGE_SCORES, {})
+    included = [
+        method["estimated_valuation"]
+        for method in result["methods"]
+        if method["method"] != "Berkus Method"
+    ]
+    assert result["blend_method"] == "Equal-weight arithmetic mean"
+    assert result["included_method_range"]["low"] == min(included)
+    assert result["included_method_range"]["high"] == max(included)
+    assert "Berkus Method" not in result["included_method_range"]["included_methods"]
+    assert result["included_method_range"]["is_confidence_interval"] is False
+
+
+def test_berkus_discloses_score_based_adaptation():
+    result = berkus_method(AVERAGE_SCORES)
+    assert "score-based adaptation" in result["notes"]
+    assert "not a milestone-by-milestone" in result["notes"]
