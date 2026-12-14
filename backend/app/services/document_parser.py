@@ -50,13 +50,16 @@ def validate_file_signature(file_path: str, filename: str) -> None:
     elif ext in {".pptx", ".xlsx", ".xlsm"}:
         valid = zipfile.is_zipfile(file_path)
         if valid:
-            with zipfile.ZipFile(file_path) as archive:
-                _validate_archive_limits(archive)
-                names = set(archive.namelist())
-                if ext == ".pptx":
-                    valid = "[Content_Types].xml" in names and any(n.startswith("ppt/") for n in names)
-                else:
-                    valid = "[Content_Types].xml" in names and any(n.startswith("xl/") for n in names)
+            try:
+                with zipfile.ZipFile(file_path) as archive:
+                    _validate_archive_limits(archive)
+                    names = set(archive.namelist())
+                    if ext == ".pptx":
+                        valid = "[Content_Types].xml" in names and any(n.startswith("ppt/") for n in names)
+                    else:
+                        valid = "[Content_Types].xml" in names and any(n.startswith("xl/") for n in names)
+            except zipfile.BadZipFile as exc:
+                raise ValueError("Office document archive is invalid") from exc
     else:
         # CSV, TXT and Markdown are expected to be text, not binary payloads.
         valid = b"\x00" not in header
@@ -142,6 +145,7 @@ def parse_xlsx(file_path: str) -> Tuple[str, List[List[List[str]]]]:
             text_parts.append(f"\n--- Sheet: {sheet.title} ---\n")
             for row in rows[:200]:  # cap for very large sheets
                 text_parts.append(" | ".join(row))
+    wb.close()
     return "\n".join(text_parts), all_tables
 
 
