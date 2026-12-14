@@ -30,26 +30,56 @@ def get_openai_client() -> OpenAI:
     return OpenAI(api_key=settings.openai_api_key)
 
 
+def _validate_vector(vector, expected_dimension: int | None = None) -> List[float]:
+    if not isinstance(vector, (list, tuple)) or not vector:
+        raise ValueError("Embedding vector must be a non-empty numeric sequence")
+    normalized = []
+    for value in vector:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("Embedding vector contains a non-numeric value")
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError("Embedding vector contains a non-finite value")
+        normalized.append(number)
+    if expected_dimension is not None and len(normalized) != expected_dimension:
+        raise ValueError("Embedding vector dimensions do not match")
+    return normalized
+
+
 def embed_texts(texts: List[str]) -> List[List[float]]:
     if not texts:
         return []
+    if any(not isinstance(item, str) or not item.strip() for item in texts):
+        raise ValueError("Embedding inputs must be non-empty strings")
     client = get_openai_client()
-    # OpenAI embeddings API accepts batches; chunk to stay under request limits.
     batch_size = 96
     all_embeddings: List[List[float]] = []
+    expected_dimension = None
     for i in range(0, len(texts), batch_size):
         batch = texts[i : i + batch_size]
         resp = client.embeddings.create(model=settings.openai_embedding_model, input=batch)
-        all_embeddings.extend([d.embedding for d in resp.data])
+        data = sorted(resp.data, key=lambda item: item.index)
+        if len(data) != len(batch):
+            raise RuntimeError("Embedding provider returned an incomplete batch")
+        for item in data:
+            vector = _validate_vector(item.embedding, expected_dimension)
+            if expected_dimension is None:
+                expected_dimension = len(vector)
+            all_embeddings.append(vector)
     return all_embeddings
 
 
 def cosine_similarity(a: List[float], b: List[float]) -> float:
-    va, vb = np.array(a), np.array(b)
-    denom = (np.linalg.norm(va) * np.linalg.norm(vb))
+    va_values = _validate_vector(a)
+    vb_values = _validate_vector(b, len(va_values))
+    va, vb = np.asarray(va_values), np.asarray(vb_values)
+    denom = np.linalg.norm(va) * np.linalg.norm(vb)
     if denom == 0:
         return 0.0
-    return float(np.dot(va, vb) / denom)
+    similarity = float(np.dot(va, vb) / denom)
+    if not math.isfinite(similarity):
+        raise ValueError("Cosine similarity is not finite")
+    return similarity
 
 
 _WORD_RE = re.compile(r"[a-zA-Z0-9]+")
