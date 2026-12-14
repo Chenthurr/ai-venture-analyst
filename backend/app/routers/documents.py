@@ -68,13 +68,13 @@ async def upload_document(
         await file.close()
 
     try:
-        validate_file_signature(file_path, file.filename)
+        validate_file_signature(file_path, original_filename)
     except ValueError as exc:
         if os.path.exists(file_path):
             os.remove(file_path)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    file_type = detect_file_type(file.filename)
+    file_type = detect_file_type(original_filename)
     document = models.Document(
         project_id=project_id,
         filename=original_filename,
@@ -84,8 +84,14 @@ async def upload_document(
         status="uploaded",
     )
     db.add(document)
-    db.commit()
-    db.refresh(document)
+    try:
+        db.commit()
+        db.refresh(document)
+    except Exception:
+        db.rollback()
+        if os.path.isfile(file_path):
+            os.remove(file_path)
+        raise
 
     # --- Parse synchronously (v1: no Celery worker yet -- see README roadmap) ---
     try:
@@ -120,6 +126,8 @@ async def upload_document(
             db.commit()
         except Exception:  # noqa: BLE001
             logger.exception("Document embedding failed for document %s", document.id)
+            db.rollback()
+            document = db.query(models.Document).filter(models.Document.id == document.id).first()
             document.status = "failed"
             document.error_message = "Embedding failed. Check AI service configuration and try again."
             db.commit()
