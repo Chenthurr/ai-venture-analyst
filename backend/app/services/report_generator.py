@@ -171,6 +171,13 @@ def _valuation_table(styles, valuation: Optional[dict]):
     for m in valuation.get("methods", []):
         rows.append([m["method"], _money(m["estimated_valuation"])])
     rows.append(["Blended Estimate", _money(valuation.get("blended_valuation"))])
+    method_range = valuation.get("included_method_range") or {}
+    if method_range:
+        rows.append([
+            "Range Across Included Methods (not a confidence interval)",
+            f"{_money(method_range.get('low'))} – {_money(method_range.get('high'))}",
+        ])
+        rows.append(["Blend Method", valuation.get("blend_method", "Equal-weight arithmetic mean")])
     table = Table(rows, colWidths=[3 * inch, 2.5 * inch])
     style = _table_style()
     style.add("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")
