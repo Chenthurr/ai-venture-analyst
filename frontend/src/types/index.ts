@@ -49,6 +49,13 @@ export interface ValuationMethodResult {
 export interface Valuation {
   methods: ValuationMethodResult[];
   blended_valuation: number;
+  blend_method?: string;
+  included_method_range?: {
+    low: number;
+    high: number;
+    included_methods: string[];
+    is_confidence_interval: false;
+  };
 }
 
 export interface ScoreEntry {
