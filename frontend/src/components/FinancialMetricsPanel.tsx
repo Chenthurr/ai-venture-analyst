@@ -16,10 +16,10 @@ export function FinancialMetricsPanel({ metrics }: { metrics: FinancialMetrics }
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
       <Stat label="Gross Margin" value={metrics.gross_margin_pct.toFixed(1)} suffix="%" />
       <Stat
-        label="Net Margin"
-        value={metrics.net_margin_pct.toFixed(1)}
+        label="Operating Margin"
+        value={metrics.operating_margin_pct.toFixed(1)}
         suffix="%"
-        tone={metrics.net_margin_pct >= 0 ? "positive" : "negative"}
+        tone={metrics.operating_margin_pct >= 0 ? "positive" : "negative"}
       />
       <Stat
         label="Net Burn / mo"
