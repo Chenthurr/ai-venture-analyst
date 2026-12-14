@@ -104,3 +104,16 @@ def test_due_diligence_checklist_pdf_requires_no_analysis():
     pdf_bytes = report_generator.generate_due_diligence_checklist_pdf(project)
     assert pdf_bytes.startswith(b"%PDF")
     assert len(pdf_bytes) > 1000
+
+
+def test_pdf_reports_escape_untrusted_markup():
+    project = make_project(company_name="<script>alert('x')</script> & Partners")
+    analysis = make_analysis(
+        executive_summary="A <b>bold</b> claim & untrusted text",
+        swot={"strengths": ["<img src=x onerror=alert(1)>"], "weaknesses": [], "opportunities": [], "threats": []},
+        investment_memo="## Overview\n\n<para>Injected & malformed markup</para>",
+    )
+    pdf_bytes = report_generator.generate_investment_memo_pdf(
+        project, analysis, analysis.financial_metrics, analysis.valuation
+    )
+    assert pdf_bytes.startswith(b"%PDF")

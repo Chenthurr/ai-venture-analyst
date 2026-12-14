@@ -45,3 +45,9 @@ def test_break_even_undefined_for_negative_contribution_margin():
     assert metrics["break_even_units"] is None
     assert metrics["break_even_revenue"] is None
     assert metrics["contribution_margin_pct"] == -50.0
+
+
+def test_financial_inputs_reject_non_finite_numbers():
+    for value in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValidationError):
+            FinancialSnapshotIn(monthly_revenue=value)

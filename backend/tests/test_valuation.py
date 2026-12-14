@@ -150,3 +150,24 @@ def test_compute_all_valuations_includes_berkus_when_pre_revenue():
     fs = make_snapshot(monthly_revenue=0)
     result = compute_all_valuations(fs, "pre-seed", AVERAGE_SCORES, {})
     assert result["blended_valuation"] > 0
+
+
+def test_dcf_omits_terminal_value_when_discount_spread_is_too_small():
+    fs = make_snapshot(
+        monthly_revenue=100_000,
+        monthly_cogs=20_000,
+        monthly_operating_expenses=40_000,
+        projected_annual_growth_rate=0.2,
+        discount_rate=0.035,
+    )
+    result = dcf_method(fs)
+    assert result["details"]["terminal_value_available"] is False
+    assert result["details"]["terminal_value"] == 0
+    assert result["details"]["pv_of_terminal_value"] == 0
+
+
+def test_dcf_terminal_value_requires_minimum_spread():
+    fs = make_snapshot(discount_rate=0.05)
+    result = dcf_method(fs)
+    assert result["details"]["terminal_value_available"] is True
+    assert result["details"]["terminal_spread"] == pytest.approx(0.02)

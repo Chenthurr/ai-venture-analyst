@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, ConfigDict
 
 
 # ---------- Auth ----------
@@ -41,21 +41,21 @@ class Token(BaseModel):
 # ---------- Projects ----------
 
 class ProjectCreate(BaseModel):
-    company_name: str
-    industry: Optional[str] = None
-    country: Optional[str] = None
-    stage: Optional[str] = None
-    founders: Optional[str] = None
-    one_liner: Optional[str] = None
+    company_name: str = Field(min_length=1, max_length=160)
+    industry: Optional[str] = Field(default=None, max_length=120)
+    country: Optional[str] = Field(default=None, max_length=120)
+    stage: Optional[str] = Field(default=None, max_length=40)
+    founders: Optional[str] = Field(default=None, max_length=500)
+    one_liner: Optional[str] = Field(default=None, max_length=500)
 
 
 class ProjectUpdate(BaseModel):
-    company_name: Optional[str] = None
-    industry: Optional[str] = None
-    country: Optional[str] = None
-    stage: Optional[str] = None
-    founders: Optional[str] = None
-    one_liner: Optional[str] = None
+    company_name: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    industry: Optional[str] = Field(default=None, max_length=120)
+    country: Optional[str] = Field(default=None, max_length=120)
+    stage: Optional[str] = Field(default=None, max_length=40)
+    founders: Optional[str] = Field(default=None, max_length=500)
+    one_liner: Optional[str] = Field(default=None, max_length=500)
 
 
 class ProjectOut(BaseModel):
@@ -90,6 +90,8 @@ class DocumentOut(BaseModel):
 # ---------- Financials ----------
 
 class FinancialSnapshotIn(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     label: Optional[str] = "Current"
     monthly_revenue: float = Field(default=0, ge=0)
     monthly_cogs: float = Field(default=0, ge=0)
@@ -172,7 +174,7 @@ class AnalysisOut(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    question: str
+    question: str = Field(min_length=1, max_length=4000)
 
 
 class ChatResponse(BaseModel):

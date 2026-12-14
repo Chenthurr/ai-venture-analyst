@@ -10,6 +10,7 @@ module is purely responsible for presentation.
 from __future__ import annotations
 
 import io
+from html import escape
 from datetime import datetime
 from typing import Optional
 
@@ -122,12 +123,17 @@ def _table_style(header_bg=INK) -> TableStyle:
     )
 
 
+def _safe_text(value) -> str:
+    """Escape untrusted user/LLM text before passing it to ReportLab Paragraph."""
+    return escape(str(value or ""), quote=False)
+
+
 def _header_block(styles, project: models.Project, report_title: str):
     flow = [
-        Paragraph(project.company_name, styles["MemoTitle"]),
+        Paragraph(_safe_text(project.company_name), styles["MemoTitle"]),
         Paragraph(
-            f"{report_title} &nbsp;·&nbsp; {project.industry or 'Industry unspecified'} "
-            f"&nbsp;·&nbsp; {project.stage or 'Stage unspecified'} &nbsp;·&nbsp; "
+            f"{report_title} &nbsp;·&nbsp; {_safe_text(project.industry or 'Industry unspecified')} "
+            f"&nbsp;·&nbsp; {_safe_text(project.stage or 'Stage unspecified')} &nbsp;·&nbsp; "
             f"Generated {datetime.utcnow().strftime('%B %d, %Y')}",
             styles["MemoSubtitle"],
         ),
@@ -199,7 +205,7 @@ def _swot_block(styles, swot: Optional[dict]):
         if items:
             flow.append(
                 ListFlowable(
-                    [ListItem(Paragraph(i, styles["Body"])) for i in items],
+                    [ListItem(Paragraph(_safe_text(i), styles["Body"])) for i in items],
                     bulletType="bullet",
                     leftIndent=14,
                 )
@@ -265,7 +271,7 @@ def generate_investment_memo_pdf(
     flow.append(Paragraph("Executive Summary", styles["SectionHeading"]))
     flow.append(
         Paragraph(
-            (analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet."),
+            _safe_text(analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet."),
             styles["Body"],
         )
     )
@@ -291,7 +297,7 @@ def generate_investment_memo_pdf(
         flow.append(Paragraph("Full Memo Narrative", styles["SectionHeading"]))
         for para in analysis.investment_memo.split("\n\n"):
             if para.strip():
-                flow.append(Paragraph(para.strip().replace("\n", "<br/>"), styles["Body"]))
+                flow.append(Paragraph(_safe_text(para.strip()).replace("\n", "<br/>"), styles["Body"]))
                 flow.append(Spacer(1, 6))
 
     if analysis and analysis.citations:
@@ -322,7 +328,7 @@ def generate_board_report_pdf(
     flow.append(Paragraph("Company Snapshot", styles["SectionHeading"]))
     flow.append(
         Paragraph(
-            analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet.",
+            _safe_text(analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet."),
             styles["Body"],
         )
     )
@@ -342,7 +348,7 @@ def generate_board_report_pdf(
     if threats or weaknesses:
         flow.append(
             ListFlowable(
-                [ListItem(Paragraph(i, styles["Body"])) for i in (weaknesses + threats)],
+                [ListItem(Paragraph(_safe_text(i), styles["Body"])) for i in (weaknesses + threats)],
                 bulletType="bullet",
                 leftIndent=14,
             )
@@ -389,7 +395,7 @@ def generate_investor_report_pdf(
     if opportunities:
         flow.append(
             ListFlowable(
-                [ListItem(Paragraph(i, styles["Body"])) for i in opportunities],
+                [ListItem(Paragraph(_safe_text(i), styles["Body"])) for i in opportunities],
                 bulletType="bullet",
                 leftIndent=14,
             )

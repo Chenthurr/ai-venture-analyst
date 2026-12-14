@@ -1,3 +1,4 @@
+import os
 from typing import List
 
 from fastapi import APIRouter, Depends
@@ -66,6 +67,14 @@ def delete_project(
     user: models.User = Depends(get_current_user),
 ):
     project = get_project_or_404(project_id, db, user)
+    # Uploaded files live outside the database; remove them before cascading rows.
+    for document in db.query(models.Document).filter(models.Document.project_id == project_id).all():
+        try:
+            if os.path.isfile(document.file_path):
+                os.remove(document.file_path)
+        except OSError:
+            # Keep deletion of the project authoritative; orphan cleanup can be retried.
+            pass
     db.delete(project)
     db.commit()
     return None
