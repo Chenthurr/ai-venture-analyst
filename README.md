@@ -238,7 +238,7 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # then edit DATABASE_URL to point at a local Postgres
-uvicorn app.main:app --reload
+alembic upgrade head\nuvicorn app.main:app --reload
 ```
 
 ### Running the frontend locally without Docker
