@@ -117,3 +117,23 @@ def test_pdf_reports_escape_untrusted_markup():
         project, analysis, analysis.financial_metrics, analysis.valuation
     )
     assert pdf_bytes.startswith(b"%PDF")
+
+
+def test_pdf_valuation_table_includes_methodology_notes():
+    from io import BytesIO
+    from pypdf import PdfReader
+
+    project = make_project()
+    analysis = make_analysis()
+    analysis.valuation["methods"].append({
+        "method": "Discounted Cash Flow",
+        "estimated_valuation": 1_000_000,
+        "details": {},
+        "notes": "Operating expenses grow at half the projected revenue growth rate.",
+    })
+    pdf_bytes = report_generator.generate_investment_memo_pdf(
+        project, analysis, analysis.financial_metrics, analysis.valuation
+    )
+    extracted = " ".join(page.extract_text() or "" for page in PdfReader(BytesIO(pdf_bytes)).pages)
+    assert "Methodology Notes" in extracted
+    assert "half the projected revenue growth rate" in extracted
