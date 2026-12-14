@@ -1,0 +1,11 @@
+# Never bake local secrets or uploaded customer files into an image.
+.env
+.env.*
+!.env.example
+uploads/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
