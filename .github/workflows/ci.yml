@@ -32,6 +32,10 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Apply database migrations
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/venture_analyst_test
+        run: alembic upgrade head
       - name: Run tests
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/venture_analyst_test
