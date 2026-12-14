@@ -172,8 +172,12 @@ def delete_document(
     )
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
-    if os.path.exists(doc.file_path):
-        os.remove(doc.file_path)
+    file_path = doc.file_path
     db.delete(doc)
     db.commit()
+    try:
+        if os.path.isfile(file_path):
+            os.remove(file_path)
+    except OSError:
+        logger.exception("Could not remove uploaded file after document deletion: %s", file_path)
     return None
