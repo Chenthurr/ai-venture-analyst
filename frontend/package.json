@@ -14,7 +14,7 @@
     "react-dom": "18.3.1",
     "@tanstack/react-query": "5.59.16",
     "zustand": "4.5.5",
-    "recharts": "2.13.0",
+    "recharts": "3.11.3",
     "framer-motion": "11.11.9",
     "clsx": "2.1.1",
     "lucide-react": "0.454.0"
