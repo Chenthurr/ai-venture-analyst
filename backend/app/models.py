@@ -109,7 +109,7 @@ class FinancialSnapshot(Base):
 
     # Growth / customer inputs
     new_customers_this_month = Column(Integer, default=0)
-    total_customers = Column(Integer, default=0)
+    total_customers = Column(Integer, default=0)  # customer base at start of month for churn calculation
     churned_customers_this_month = Column(Integer, default=0)
     sales_marketing_spend = Column(Float, default=0.0)
     avg_revenue_per_account = Column(Float, default=0.0)  # ARPA, monthly
