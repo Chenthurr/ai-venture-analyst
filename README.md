@@ -278,6 +278,11 @@ npm run dev
 ## Environment Variables
 
 ### `backend/.env`
+
+Generate a persistent signing key with `openssl rand -hex 32` and set it as
+`JWT_SECRET`. The application generates an ephemeral fallback when omitted,
+which invalidates existing sessions after a process restart.
+
 | Variable | Description | Default |
 |---|---|---|
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@db:5432/venture_analyst` |
