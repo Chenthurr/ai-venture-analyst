@@ -32,7 +32,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ./backend/uploads:/app/uploads
+      - uploads_data:/app/uploads
 
   frontend:
     build: ./frontend
@@ -57,3 +57,4 @@ services:
 
 volumes:
   postgres_data:
+  uploads_data:
