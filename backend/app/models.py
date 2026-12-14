@@ -104,7 +104,7 @@ class FinancialSnapshot(Base):
     # Core P&L inputs (monthly, in USD, unless noted)
     monthly_revenue = Column(Float, default=0.0)
     monthly_cogs = Column(Float, default=0.0)
-    monthly_operating_expenses = Column(Float, default=0.0)
+    monthly_operating_expenses = Column(Float, default=0.0)  # include D&A when it is part of the operating statement; EBITDA/DCF add it back
     cash_balance = Column(Float, default=0.0)
 
     # Growth / customer inputs
