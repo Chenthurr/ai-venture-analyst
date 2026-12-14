@@ -216,9 +216,12 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
         })
 
     terminal_fcf = yearly_cash_flows[-1]["free_cash_flow"] * (1 + terminal_growth) if yearly_cash_flows else 0
+    terminal_spread = discount_rate - terminal_growth
+    minimum_terminal_spread = 0.02
+    terminal_value_available = terminal_spread >= minimum_terminal_spread
     terminal_value = (
-        terminal_fcf / (discount_rate - terminal_growth)
-        if discount_rate > terminal_growth else 0
+        terminal_fcf / terminal_spread
+        if terminal_value_available else 0
     )
     pv_terminal_value = terminal_value / ((1 + discount_rate) ** fs.years_to_exit)
 
@@ -231,14 +234,19 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
             "gross_margin_used": round(gross_margin, 3),
             "discount_rate": discount_rate,
             "terminal_growth_rate": terminal_growth,
+            "terminal_spread": round(terminal_spread, 4),
+            "minimum_terminal_spread": minimum_terminal_spread,
+            "terminal_value_available": terminal_value_available,
             "yearly_projection": yearly_cash_flows,
             "pv_of_projected_cash_flows": round(pv_sum, 2),
             "terminal_value": round(terminal_value, 2),
             "pv_of_terminal_value": round(pv_terminal_value, 2),
         },
         "notes": (
-            "Free cash flow projected off current gross margin and an operating-leverage "
-            "opex assumption, discounted at the given rate; terminal value via Gordon Growth."
+            "Simplified operating cash-flow proxy projected from current gross margin and an "
+            "opex operating-leverage assumption; it is not unlevered free cash flow. "
+            "The Gordon Growth terminal value is omitted when the discount-rate spread "
+            "over terminal growth is below 2 percentage points."
         ),
     }
 
