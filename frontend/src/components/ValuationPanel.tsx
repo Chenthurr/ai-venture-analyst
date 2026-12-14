@@ -25,7 +25,7 @@ export function ValuationPanel({ valuation }: { valuation: Valuation }) {
             <XAxis type="number" tickFormatter={formatUsd} tick={{ fill: "#8890A0", fontSize: 11 }} />
             <YAxis dataKey="method" type="category" width={110} tick={{ fill: "#8890A0", fontSize: 11 }} />
             <Tooltip
-              formatter={(v: number) => formatUsd(v)}
+              formatter={(v) => formatUsd(Number(v ?? 0))}
               contentStyle={{ background: "#171C27", border: "1px solid #232837", fontSize: 12 }}
             />
             <Bar dataKey="value" fill="#C9A24B" radius={[0, 3, 3, 0]} />
