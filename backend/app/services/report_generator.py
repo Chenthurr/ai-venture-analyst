@@ -169,7 +169,7 @@ def _valuation_table(styles, valuation: Optional[dict]):
         return [Paragraph("No valuation has been computed for this company yet.", styles["Muted"])]
     rows = [["Method", "Estimated Valuation"]]
     for m in valuation.get("methods", []):
-        rows.append([m["method"], _money(m["estimated_valuation"])])
+        rows.append([_safe_text(m.get("method", "Method")), _money(m.get("estimated_valuation"))])
     rows.append(["Blended Estimate", _money(valuation.get("blended_valuation"))])
     method_range = valuation.get("included_method_range") or {}
     if method_range:
@@ -318,7 +318,7 @@ def generate_investment_memo_pdf(
         flow.append(Paragraph("Sources Cited", styles["SectionHeading"]))
         rows = [["Claim", "Source Document"]]
         for c in analysis.citations[:25]:
-            rows.append([c.get("claim", "")[:90], c.get("filename", "")])
+            rows.append([_safe_text(c.get("claim", ""))[:90], _safe_text(c.get("filename", ""))[:120]])
         table = Table(rows, colWidths=[3.7 * inch, 1.8 * inch])
         table.setStyle(_table_style())
         flow.append(table)
@@ -390,7 +390,7 @@ def generate_investor_report_pdf(
     flow.append(Paragraph("Investment Thesis", styles["SectionHeading"]))
     flow.append(
         Paragraph(
-            analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet.",
+            _safe_text(analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet."),
             styles["Body"],
         )
     )
