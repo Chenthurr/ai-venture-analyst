@@ -252,6 +252,7 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
             "cash_tax_assumption": "max(EBIT, 0) × tax rate; excludes NOL carryforwards and interest expense",
             "opex_growth_rate": opex_growth_rate,
             "opex_growth_assumption": "Operating expenses grow at half the projected revenue growth rate",
+            "operating_expense_definition": "Operating expenses should include D&A when it is recorded in the operating statement; D&A is then added back to calculate EBITDA and unlevered free cash flow",
             "working_capital_assumption": "Annual change in NWC scales with projected revenue; positive values consume cash",
             "capex_and_da_assumption": "Annual CapEx and D&A scale with projected revenue",
             "discount_rate": discount_rate,
@@ -269,7 +270,7 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
         },
         "notes": (
             "Unlevered FCF = EBIT - cash taxes + D&A - CapEx - change in NWC. "
-            "Operating expenses grow at half the projected revenue growth rate. D&A, CapEx "
+            "Operating expenses grow at half the projected revenue growth rate and should include D&A when recorded in the operating statement; D&A is then added back. D&A, CapEx "
             "and working-capital assumptions scale with projected revenue. Cash taxes are "
             "approximated as positive EBIT times the tax rate and exclude NOL carryforwards "
             "and interest expense. The Gordon Growth terminal value is omitted when the discount-rate spread "
