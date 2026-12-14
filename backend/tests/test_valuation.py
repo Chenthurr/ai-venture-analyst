@@ -246,3 +246,4 @@ def test_dcf_discloses_opex_growth_and_cash_tax_assumptions():
     assert details["yearly_projection"][1]["operating_expenses"] == pytest.approx(480_000 * 1.10**2)
     assert "excludes NOL carryforwards" in details["cash_tax_assumption"]
     assert "half the projected revenue growth rate" in details["opex_growth_assumption"]
+    assert "include D&A" in details["operating_expense_definition"]
