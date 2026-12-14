@@ -51,3 +51,7 @@ def test_hybrid_search_rejects_invalid_parameters():
         embeddings.hybrid_search("query", [{"content": "text"}], top_k=0)
     with pytest.raises(ValueError, match="dense_weight"):
         embeddings.hybrid_search("query", [{"content": "text"}], dense_weight=1.5)
+
+def test_validate_vector_rejects_integer_overflow():
+    with pytest.raises(ValueError, match="out-of-range"):
+        embeddings._validate_vector([10**1000])
