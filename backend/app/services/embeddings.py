@@ -119,6 +119,12 @@ def hybrid_search(
     """
     if not chunks:
         return []
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("Search query must be a non-empty string")
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
+    if not math.isfinite(dense_weight) or not 0 <= dense_weight <= 1:
+        raise ValueError("dense_weight must be between 0 and 1")
 
     query_embedding = embed_texts([query])[0]
     query_tokens = _tokenize(query)
