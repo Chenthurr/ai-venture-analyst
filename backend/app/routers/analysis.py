@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -7,6 +9,8 @@ from app.deps import get_current_user, get_project_or_404
 from app.services.ai_analysis import run_full_analysis, answer_question
 from app.services.financial_engine import compute_financial_metrics
 from app.services.valuation import compute_all_valuations
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/projects/{project_id}/analysis", tags=["analysis"])
 
@@ -32,8 +36,9 @@ def trigger_analysis(
     except RuntimeError as e:
         # e.g. missing OPENAI_API_KEY
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"AI analysis failed: {e}")
+    except Exception:  # noqa: BLE001
+        logger.exception("AI analysis failed for project %s", project_id)
+        raise HTTPException(status_code=502, detail="AI analysis failed. Check server logs for details.")
 
     valuation = None
     if snapshot:
@@ -89,6 +94,7 @@ def chat(
         result = answer_question(db, project, payload.question)
     except RuntimeError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"AI chat failed: {e}")
+    except Exception:  # noqa: BLE001
+        logger.exception("AI chat failed for project %s", project_id)
+        raise HTTPException(status_code=502, detail="AI chat failed. Check server logs for details.")
     return result
