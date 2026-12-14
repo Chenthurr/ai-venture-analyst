@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
@@ -19,7 +21,13 @@ def _latest_analysis(db: Session, project_id: str):
     )
 
 
+def _safe_filename(company_name: str, suffix: str) -> str:
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", company_name).strip("._-")
+    return f"{safe_name or 'company'}_{suffix}.pdf"
+
+
 def _pdf_response(pdf_bytes: bytes, filename: str) -> Response:
+    filename = re.sub(r"[^A-Za-z0-9._-]", "_", filename)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -43,7 +51,7 @@ def download_investment_memo(
     pdf_bytes = report_generator.generate_investment_memo_pdf(
         project, analysis, analysis.financial_metrics, analysis.valuation
     )
-    filename = f"{project.company_name.replace(' ', '_')}_Investment_Memo.pdf"
+    filename = _safe_filename(project.company_name, "Investment_Memo")
     return _pdf_response(pdf_bytes, filename)
 
 
@@ -60,7 +68,7 @@ def download_board_report(
     pdf_bytes = report_generator.generate_board_report_pdf(
         project, analysis, analysis.financial_metrics, analysis.valuation
     )
-    filename = f"{project.company_name.replace(' ', '_')}_Board_Report.pdf"
+    filename = _safe_filename(project.company_name, "Board_Report")
     return _pdf_response(pdf_bytes, filename)
 
 
@@ -77,7 +85,7 @@ def download_investor_report(
     pdf_bytes = report_generator.generate_investor_report_pdf(
         project, analysis, analysis.financial_metrics, analysis.valuation
     )
-    filename = f"{project.company_name.replace(' ', '_')}_Investor_Report.pdf"
+    filename = _safe_filename(project.company_name, "Investor_Report")
     return _pdf_response(pdf_bytes, filename)
 
 
@@ -89,5 +97,5 @@ def download_due_diligence_checklist(
 ):
     project = get_project_or_404(project_id, db, user)
     pdf_bytes = report_generator.generate_due_diligence_checklist_pdf(project)
-    filename = f"{project.company_name.replace(' ', '_')}_DD_Checklist.pdf"
+    filename = _safe_filename(project.company_name, "DD_Checklist")
     return _pdf_response(pdf_bytes, filename)
