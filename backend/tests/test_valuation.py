@@ -171,3 +171,39 @@ def test_dcf_terminal_value_requires_minimum_spread():
     result = dcf_method(fs)
     assert result["details"]["terminal_value_available"] is True
     assert result["details"]["terminal_spread"] == pytest.approx(0.02)
+
+
+def test_dcf_uses_unlevered_free_cash_flow_components():
+    fs = make_snapshot(
+        monthly_revenue=100_000,
+        monthly_cogs=20_000,
+        monthly_operating_expenses=40_000,
+        projected_annual_growth_rate=0.0,
+        discount_rate=0.35,
+        years_to_exit=1,
+        tax_rate=0.25,
+        annual_depreciation_amortization=10_000,
+        annual_capex=8_000,
+        annual_change_in_nwc=2_000,
+    )
+    result = dcf_method(fs)
+    year_one = result["details"]["yearly_projection"][0]
+    # EBIT 480k; cash taxes 120k; UFCF = 480 - 120 + 10 - 8 - 2 = 360k.
+    assert year_one["ebit"] == pytest.approx(480_000)
+    assert year_one["cash_taxes"] == pytest.approx(120_000)
+    assert year_one["unlevered_free_cash_flow"] == pytest.approx(360_000)
+    assert result["details"]["cash_flow_definition"] == "Unlevered free cash flow"
+
+
+def test_dcf_negative_ebit_has_no_cash_tax_assumption():
+    fs = make_snapshot(
+        monthly_revenue=10_000,
+        monthly_cogs=8_000,
+        monthly_operating_expenses=10_000,
+        projected_annual_growth_rate=0.0,
+        discount_rate=0.35,
+        years_to_exit=1,
+        tax_rate=0.25,
+    )
+    result = dcf_method(fs)
+    assert result["details"]["yearly_projection"][0]["cash_taxes"] == 0
