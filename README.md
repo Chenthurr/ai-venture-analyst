@@ -335,7 +335,7 @@ All formulas live in `backend/app/services/financial_engine.py` and
 
 - **Gross Margin %** = (Revenue − COGS) / Revenue × 100
 - **Operating Margin %** = (Revenue − COGS − OpEx) / Revenue × 100
-- **Net Burn (monthly)** = OpEx + COGS − Revenue
+- **Operating Margin %** = (Revenue − COGS − OpEx) / Revenue × 100\n- **Net Burn (monthly)** = OpEx + COGS − Revenue
 - **Runway (months)** = Cash Balance / Net Burn (undefined/∞ if profitable)
 - **CAC** = Sales & Marketing Spend / New Customers Acquired
 - **LTV** = ARPA × Gross Margin % × (1 / Monthly Churn Rate)
