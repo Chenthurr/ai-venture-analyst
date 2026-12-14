@@ -54,3 +54,11 @@ def test_financial_inputs_reject_non_finite_numbers():
     for value in (float("nan"), float("inf"), float("-inf")):
         with pytest.raises(ValidationError):
             FinancialSnapshotIn(monthly_revenue=value)
+
+
+def test_empty_jwt_secret_is_replaced_with_random_secret():
+    from app.config import Settings
+
+    settings = Settings(_env_file=None, jwt_secret="")
+    assert len(settings.jwt_secret) >= 32
+    assert settings.jwt_secret != ""

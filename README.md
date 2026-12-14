@@ -43,7 +43,8 @@ committee's working memo rather than a generic SaaS dashboard.
 - Structured company profile: name, industry, country, stage, founders, one-liner
 
 ### Document Intelligence
-- Upload PDF, PPTX, XLSX, CSV, TXT, Markdown
+- Upload PDF, PPTX, XLSX, CSV, TXT, Markdown (25MB default upload cap)
+- Validate file signatures and Office ZIP archive expansion/entry limits; cap PDF pages, PPTX slides, spreadsheet dimensions and CSV rows/columns
 - **Real extraction** per format: `pypdf` for PDF text, `python-pptx` for slide
   text + tables, `openpyxl` for spreadsheet data, `csv`/text for the rest
 - Automatic chunking + OpenAI embeddings for every uploaded document
@@ -290,6 +291,8 @@ Full interactive OpenAPI docs are auto-generated at `/docs` (Swagger) and
 POST   /api/auth/register
 POST   /api/auth/login
 GET    /api/auth/me
+GET    /api/health/live                      (liveness)
+GET    /api/health                           (database readiness)
 
 GET    /api/projects
 POST   /api/projects
@@ -357,10 +360,9 @@ pip install -r requirements.txt
 PYTHONPATH=. pytest -v
 ```
 
-25 tests cover every financial metric, all five valuation methods, and PDF
-report generation, including edge cases (zero customers, profitable vs.
-burning, pre-revenue vs. revenue-generating, clamped scorecard ratios,
-Berkus cap enforcement, and reports generated with missing/partial data).
+The suite covers financial metrics, all valuation methods, DCF cash-flow assumptions,
+AI output validation, document signature/archive safety, authentication validation,
+project identifier handling and PDF report generation, including edge cases.
 
 ---
 

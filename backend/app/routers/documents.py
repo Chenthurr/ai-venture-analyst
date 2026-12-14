@@ -1,3 +1,4 @@
+import logging
 import os
 import uuid
 from typing import List, Optional
@@ -18,6 +19,8 @@ from app.services.document_parser import (
 )
 from app.services.embeddings import embed_texts
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documents"])
 
 
@@ -25,13 +28,14 @@ router = APIRouter(prefix="/api/projects/{project_id}/documents", tags=["documen
 async def upload_document(
     project_id: str,
     file: UploadFile = File(...),
-    doc_category: Optional[str] = Form(None),
+    doc_category: Optional[str] = Form(None, max_length=80),
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
     project = get_project_or_404(project_id, db, user)
 
-    ext = os.path.splitext(file.filename)[1].lower()
+    original_filename = (file.filename or "upload")[:255]
+    ext = os.path.splitext(original_filename)[1].lower()
     if ext not in SUPPORTED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
@@ -64,24 +68,30 @@ async def upload_document(
         await file.close()
 
     try:
-        validate_file_signature(file_path, file.filename)
+        validate_file_signature(file_path, original_filename)
     except ValueError as exc:
         if os.path.exists(file_path):
             os.remove(file_path)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    file_type = detect_file_type(file.filename)
+    file_type = detect_file_type(original_filename)
     document = models.Document(
         project_id=project_id,
-        filename=file.filename,
+        filename=original_filename,
         file_path=file_path,
         file_type=file_type,
         doc_category=doc_category,
         status="uploaded",
     )
     db.add(document)
-    db.commit()
-    db.refresh(document)
+    try:
+        db.commit()
+        db.refresh(document)
+    except Exception:
+        db.rollback()
+        if os.path.isfile(file_path):
+            os.remove(file_path)
+        raise
 
     # --- Parse synchronously (v1: no Celery worker yet -- see README roadmap) ---
     try:
@@ -90,9 +100,12 @@ async def upload_document(
         document.extracted_tables = tables
         document.status = "parsed"
         db.commit()
-    except Exception as e:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
+        logger.exception("Document parsing failed for document %s", document.id)
+        db.rollback()
+        document = db.query(models.Document).filter(models.Document.id == document.id).first()
         document.status = "failed"
-        document.error_message = f"Parsing failed: {e}"
+        document.error_message = "Parsing failed. Check that the file is valid and not corrupted."
         db.commit()
         db.refresh(document)
         return document
@@ -103,6 +116,8 @@ async def upload_document(
             chunks = chunk_text(text)
             if chunks:
                 embeddings = embed_texts(chunks)
+                if len(embeddings) != len(chunks):
+                    raise RuntimeError("Embedding service returned an incomplete batch")
                 for i, (content, embedding) in enumerate(zip(chunks, embeddings)):
                     db.add(models.DocumentChunk(
                         document_id=document.id,
@@ -111,11 +126,16 @@ async def upload_document(
                         content=content,
                         embedding=embedding,
                     ))
-            document.status = "embedded"
+                document.status = "embedded"
+            else:
+                document.status = "parsed"
             db.commit()
-        except Exception as e:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
+            logger.exception("Document embedding failed for document %s", document.id)
+            db.rollback()
+            document = db.query(models.Document).filter(models.Document.id == document.id).first()
             document.status = "failed"
-            document.error_message = f"Embedding failed: {e}"
+            document.error_message = "Embedding failed. Check AI service configuration and try again."
             db.commit()
 
     db.refresh(document)

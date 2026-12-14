@@ -19,7 +19,24 @@ import openpyxl
 
 
 SUPPORTED_EXTENSIONS = {".pdf", ".pptx", ".xlsx", ".xlsm", ".csv", ".txt", ".md"}
+MAX_ARCHIVE_ENTRIES = 5_000
+MAX_ARCHIVE_UNCOMPRESSED_BYTES = 150 * 1024 * 1024
+MAX_ARCHIVE_ENTRY_BYTES = 50 * 1024 * 1024
+MAX_COMPRESSION_RATIO = 500
 
+
+
+def _validate_archive_limits(archive: zipfile.ZipFile) -> None:
+    entries = archive.infolist()
+    if len(entries) > MAX_ARCHIVE_ENTRIES:
+        raise ValueError("Office document contains too many archive entries")
+    if sum(item.file_size for item in entries) > MAX_ARCHIVE_UNCOMPRESSED_BYTES:
+        raise ValueError("Office document expands beyond the permitted size")
+    for item in entries:
+        if item.file_size > MAX_ARCHIVE_ENTRY_BYTES:
+            raise ValueError("Office document contains an oversized archive entry")
+        if item.file_size > 1_000_000 and item.file_size / max(item.compress_size, 1) > MAX_COMPRESSION_RATIO:
+            raise ValueError("Office document has a suspicious compression ratio")
 
 
 def validate_file_signature(file_path: str, filename: str) -> None:
@@ -33,12 +50,16 @@ def validate_file_signature(file_path: str, filename: str) -> None:
     elif ext in {".pptx", ".xlsx", ".xlsm"}:
         valid = zipfile.is_zipfile(file_path)
         if valid:
-            with zipfile.ZipFile(file_path) as archive:
-                names = set(archive.namelist())
-                if ext == ".pptx":
-                    valid = "[Content_Types].xml" in names and any(n.startswith("ppt/") for n in names)
-                else:
-                    valid = "[Content_Types].xml" in names and any(n.startswith("xl/") for n in names)
+            try:
+                with zipfile.ZipFile(file_path) as archive:
+                    _validate_archive_limits(archive)
+                    names = set(archive.namelist())
+                    if ext == ".pptx":
+                        valid = "[Content_Types].xml" in names and any(n.startswith("ppt/") for n in names)
+                    else:
+                        valid = "[Content_Types].xml" in names and any(n.startswith("xl/") for n in names)
+            except zipfile.BadZipFile as exc:
+                raise ValueError("Office document archive is invalid") from exc
     else:
         # CSV, TXT and Markdown are expected to be text, not binary payloads.
         valid = b"\x00" not in header
@@ -70,6 +91,8 @@ def parse_pdf(file_path: str) -> Tuple[str, List[List[List[str]]]]:
     pypdf doesn't do true table detection, so we extract text per page;
     real table structure recognition is layered on for xlsx/csv sources."""
     reader = PdfReader(file_path)
+    if len(reader.pages) > 500:
+        raise ValueError("PDF contains more than 500 pages")
     pages_text = []
     for i, page in enumerate(reader.pages):
         text = page.extract_text() or ""
@@ -79,6 +102,8 @@ def parse_pdf(file_path: str) -> Tuple[str, List[List[List[str]]]]:
 
 def parse_pptx(file_path: str) -> Tuple[str, List[List[List[str]]]]:
     prs = Presentation(file_path)
+    if len(prs.slides) > 500:
+        raise ValueError("Presentation contains more than 500 slides")
     slides_text = []
     tables: List[List[List[str]]] = []
     for i, slide in enumerate(prs.slides):
@@ -101,12 +126,16 @@ def parse_pptx(file_path: str) -> Tuple[str, List[List[List[str]]]]:
 
 
 def parse_xlsx(file_path: str) -> Tuple[str, List[List[List[str]]]]:
-    wb = openpyxl.load_workbook(file_path, data_only=True)
+    wb = openpyxl.load_workbook(file_path, data_only=True, read_only=True)
     all_tables: List[List[List[str]]] = []
     text_parts = []
     for sheet in wb.worksheets:
         rows = []
-        for row in sheet.iter_rows(values_only=True):
+        if sheet.max_row and sheet.max_row > 10_000:
+            raise ValueError(f"Spreadsheet sheet '{sheet.title}' exceeds 10,000 rows")
+        if sheet.max_column and sheet.max_column > 200:
+            raise ValueError(f"Spreadsheet sheet '{sheet.title}' exceeds 200 columns")
+        for row in sheet.iter_rows(values_only=True, max_row=10_000, max_col=200):
             rows.append(["" if c is None else str(c) for c in row])
         # Trim fully empty trailing rows
         while rows and all(cell == "" for cell in rows[-1]):
@@ -116,19 +145,26 @@ def parse_xlsx(file_path: str) -> Tuple[str, List[List[List[str]]]]:
             text_parts.append(f"\n--- Sheet: {sheet.title} ---\n")
             for row in rows[:200]:  # cap for very large sheets
                 text_parts.append(" | ".join(row))
+    wb.close()
     return "\n".join(text_parts), all_tables
 
 
 def parse_csv(file_path: str) -> Tuple[str, List[List[List[str]]]]:
-    with open(file_path, newline="", encoding="utf-8", errors="ignore") as f:
+    with open(file_path, newline="", encoding="utf-8") as f:
         reader = csv.reader(f)
-        rows = [row for row in reader]
+        rows = []
+        for row_number, row in enumerate(reader, start=1):
+            if row_number > 10_000:
+                raise ValueError("CSV contains more than 10,000 rows")
+            if len(row) > 200:
+                raise ValueError("CSV contains more than 200 columns")
+            rows.append(row)
     text = "\n".join(" | ".join(row) for row in rows[:500])
     return text, [rows] if rows else []
 
 
 def parse_text(file_path: str) -> Tuple[str, List[List[List[str]]]]:
-    with open(file_path, encoding="utf-8", errors="ignore") as f:
+    with open(file_path, encoding="utf-8") as f:
         return f.read(), []
 
 
