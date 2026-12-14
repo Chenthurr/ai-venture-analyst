@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # --- Auth ---
     jwt_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60 * 24  # 24h
+    access_token_expire_minutes: int = Field(default=60 * 24, gt=0, le=60 * 24 * 30)  # max 30 days
 
     # --- OpenAI ---
     # The user supplies their own key. We never bake a key into the image.
@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     # --- Uploads ---
     upload_dir: str = "uploads"
-    max_upload_mb: int = 25
+    max_upload_mb: int = Field(default=25, gt=0, le=100)
 
     # --- CORS ---
     frontend_origin: str = "http://localhost:3000"
