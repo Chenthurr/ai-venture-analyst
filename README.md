@@ -83,11 +83,10 @@ monthly churn rate, annualized revenue run rate.
    capped at $2.5M, for pre-/early-revenue companies
 3. **VC Method** — terminal value from projected exit-year ARR × exit
    multiple, divided by anticipated ROI, minus investment requested
-4. **Simplified DCF proxy** — multi-year operating-cash-flow proxy derived from
-   gross margin and an explicit opex operating-leverage assumption. It is not
-   a full unlevered free cash flow model because taxes, D&A, CapEx and working
-   capital are not collected. Terminal value is suppressed unless the discount
-   rate exceeds terminal growth by at least 2 percentage points.
+4. **DCF** — projects unlevered free cash flow from EBIT, cash taxes, D&A,
+   CapEx and change in net working capital. D&A, CapEx and working capital
+   scale with projected revenue. Terminal value is suppressed unless the
+   discount rate exceeds terminal growth by at least 2 percentage points.
 5. **Risk Factor Summation** — stage base valuation adjusted ±$250k per
    risk category, rated -2 to +2 from the AI's risk scores
 
@@ -338,11 +337,12 @@ All formulas live in `backend/app/services/financial_engine.py` and
 - **CAC Payback (months)** = CAC / (ARPA × Gross Margin %)
 - **Break-even (units)** = Fixed Costs / (Price − Variable Cost per Unit)
 - **VC Method** = (Terminal ARR × Exit Multiple / Anticipated ROI) − Investment Requested
-- **DCF proxy** = Σ discounted operating-cash-flow proxy + discounted Gordon Growth terminal value (subject to a minimum discount-rate spread)
+- **DCF** = Σ discounted unlevered free cash flow + discounted Gordon Growth terminal value (subject to a minimum discount-rate spread)
 
-Important limitations: the current DCF output is a simplified operating-cash-flow
-proxy, not unlevered free cash flow; it omits taxes, depreciation and amortization,
-capital expenditure and changes in working capital. The blended estimate is an
+Important limitations: DCF uses user-supplied tax, D&A, CapEx and working-capital
+assumptions; D&A, CapEx and change in NWC are scaled with projected revenue.
+The DCF reports enterprise value and does not bridge to equity value because
+debt and excess cash are not collected. The blended estimate is an
 equal-weight average of methods with different suitability by stage. Stage
 benchmarks are illustrative fixed USD assumptions. Do not treat any result as a
 standalone investment recommendation. See the source for each assumption.

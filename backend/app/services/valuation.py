@@ -177,16 +177,18 @@ def vc_method(fs: FinancialSnapshot) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 4. Discounted Cash Flow (simplified, revenue-driven)
+# 4. Discounted Cash Flow (unlevered free cash flow)
 # ---------------------------------------------------------------------------
 
 def dcf_method(fs: FinancialSnapshot) -> dict:
     """
-    Projects monthly net cash flow (using current gross margin & opex ratios)
-    forward at the given annual growth rate for `years_to_exit`, discounts
-    each year's cash flow at `discount_rate`, and adds a terminal value using
-    the Gordon Growth (perpetuity) formula with a conservative 3% terminal
-    growth rate.
+    Projects unlevered free cash flow (UFCF):
+      EBIT = Revenue - COGS - Operating Expenses
+      UFCF = EBIT - cash taxes + D&A - CapEx - change in NWC
+
+    Annual D&A, CapEx and working-capital inputs are scaled with projected
+    revenue. Positive change in NWC is a use of cash; a negative value releases
+    cash. Taxes are applied only when EBIT is positive.
     """
     current_arr = fs.monthly_revenue * 12
     gross_margin = 1 - (fs.monthly_cogs / fs.monthly_revenue) if fs.monthly_revenue else 0.0
@@ -195,43 +197,53 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
     discount_rate = fs.discount_rate if fs.discount_rate > 0 else 0.35
     growth = fs.projected_annual_growth_rate
     terminal_growth = 0.03
+    tax_rate = fs.tax_rate if fs.tax_rate is not None else 0.25
 
     yearly_cash_flows = []
     revenue = current_arr
     pv_sum = 0.0
     for year in range(1, fs.years_to_exit + 1):
-        revenue = revenue * (1 + growth)
+        revenue *= (1 + growth)
+        scale = revenue / current_arr if current_arr > 0 else 1.0
         gross_profit = revenue * gross_margin
-        # Opex scales at half the revenue growth rate (operating leverage assumption)
         year_opex = opex_annual * ((1 + growth / 2) ** year)
-        free_cash_flow = gross_profit - year_opex
+        ebit = gross_profit - year_opex
+        cash_taxes = max(ebit, 0.0) * tax_rate
+        depreciation = (fs.annual_depreciation_amortization or 0.0) * scale
+        capex = (fs.annual_capex or 0.0) * scale
+        change_in_nwc = (fs.annual_change_in_nwc or 0.0) * scale
+        free_cash_flow = ebit - cash_taxes + depreciation - capex - change_in_nwc
+
         discount_factor = (1 + discount_rate) ** year
         pv = free_cash_flow / discount_factor
         pv_sum += pv
         yearly_cash_flows.append({
             "year": year,
             "revenue": round(revenue, 2),
-            "free_cash_flow": round(free_cash_flow, 2),
+            "ebit": round(ebit, 2),
+            "cash_taxes": round(cash_taxes, 2),
+            "depreciation_amortization": round(depreciation, 2),
+            "capital_expenditure": round(capex, 2),
+            "change_in_net_working_capital": round(change_in_nwc, 2),
+            "unlevered_free_cash_flow": round(free_cash_flow, 2),
             "present_value": round(pv, 2),
         })
 
-    terminal_fcf = yearly_cash_flows[-1]["free_cash_flow"] * (1 + terminal_growth) if yearly_cash_flows else 0
+    terminal_fcf = yearly_cash_flows[-1]["unlevered_free_cash_flow"] * (1 + terminal_growth) if yearly_cash_flows else 0
     terminal_spread = discount_rate - terminal_growth
     minimum_terminal_spread = 0.02
     terminal_value_available = terminal_spread >= minimum_terminal_spread
-    terminal_value = (
-        terminal_fcf / terminal_spread
-        if terminal_value_available else 0
-    )
+    terminal_value = terminal_fcf / terminal_spread if terminal_value_available else 0
     pv_terminal_value = terminal_value / ((1 + discount_rate) ** fs.years_to_exit)
-
     enterprise_value = pv_sum + pv_terminal_value
 
     return {
         "method": "Discounted Cash Flow",
         "estimated_valuation": round(max(enterprise_value, 0), 2),
         "details": {
+            "cash_flow_definition": "Unlevered free cash flow",
             "gross_margin_used": round(gross_margin, 3),
+            "tax_rate": tax_rate,
             "discount_rate": discount_rate,
             "terminal_growth_rate": terminal_growth,
             "terminal_spread": round(terminal_spread, 4),
@@ -241,17 +253,20 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
             "pv_of_projected_cash_flows": round(pv_sum, 2),
             "terminal_value": round(terminal_value, 2),
             "pv_of_terminal_value": round(pv_terminal_value, 2),
+            "enterprise_value": round(max(enterprise_value, 0), 2),
+            "equity_value": None,
+            "equity_value_note": "Enterprise value is reported; cash and debt are not collected for an EV-to-equity bridge.",
         },
         "notes": (
-            "Simplified operating cash-flow proxy projected from current gross margin and an "
-            "opex operating-leverage assumption; it is not unlevered free cash flow. "
+            "Unlevered FCF = EBIT - cash taxes + D&A - CapEx - change in NWC. "
+            "D&A, CapEx and working-capital assumptions scale with projected revenue. "
             "The Gordon Growth terminal value is omitted when the discount-rate spread "
-            "over terminal growth is below 2 percentage points."
+            "over terminal growth is below 2 percentage points. Enterprise value is not "
+            "bridged to equity value because debt and excess cash are not collected."
         ),
     }
 
 
-# ---------------------------------------------------------------------------
 # 5. Risk Factor Summation Method
 # ---------------------------------------------------------------------------
 RISK_FACTOR_STEP = 250_000  # standard $250k per risk-factor step

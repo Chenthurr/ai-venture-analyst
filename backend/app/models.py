@@ -119,6 +119,12 @@ class FinancialSnapshot(Base):
     avg_variable_cost_per_unit = Column(Float, default=0.0)
     fixed_costs_monthly = Column(Float, default=0.0)
 
+    # Annual DCF inputs (USD). Change in NWC is positive when it consumes cash.
+    tax_rate = Column(Float, default=0.25, nullable=False)
+    annual_depreciation_amortization = Column(Float, default=0.0, nullable=False)
+    annual_capex = Column(Float, default=0.0, nullable=False)
+    annual_change_in_nwc = Column(Float, default=0.0, nullable=False)
+
     # For DCF / comparables / VC method
     projected_annual_growth_rate = Column(Float, default=0.20)  # 20% default
     discount_rate = Column(Float, default=0.35)  # startup-appropriate WACC/discount
