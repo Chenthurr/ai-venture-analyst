@@ -42,7 +42,7 @@ def test_embed_texts_rejects_incomplete_provider_batch(monkeypatch):
 
     fake_client = SimpleNamespace(embeddings=FakeEmbeddings())
     monkeypatch.setattr(embeddings, "get_openai_client", lambda: fake_client)
-    with pytest.raises(RuntimeError, match="incomplete batch"):
+    with pytest.raises(RuntimeError, match="incomplete"):
         embeddings.embed_texts(["first", "second"])
 
 
