@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import io
 import os
+import zipfile
 from typing import Tuple, List
 
 from pypdf import PdfReader
@@ -19,6 +20,37 @@ import openpyxl
 
 SUPPORTED_EXTENSIONS = {".pdf", ".pptx", ".xlsx", ".xlsm", ".csv", ".txt", ".md"}
 
+
+
+def validate_file_signature(file_path: str, filename: str) -> None:
+    """Reject files whose content does not match the declared supported type."""
+    ext = os.path.splitext(filename)[1].lower()
+    with open(file_path, "rb") as source:
+        header = source.read(8)
+
+    if ext == ".pdf":
+        valid = header.startswith(b"%PDF-")
+    elif ext in {".pptx", ".xlsx", ".xlsm"}:
+        valid = zipfile.is_zipfile(file_path)
+        if valid:
+            with zipfile.ZipFile(file_path) as archive:
+                names = set(archive.namelist())
+                if ext == ".pptx":
+                    valid = "[Content_Types].xml" in names and any(n.startswith("ppt/") for n in names)
+                else:
+                    valid = "[Content_Types].xml" in names and any(n.startswith("xl/") for n in names)
+    else:
+        # CSV, TXT and Markdown are expected to be text, not binary payloads.
+        valid = b"\\x00" not in header
+        if valid:
+            try:
+                with open(file_path, "r", encoding="utf-8") as source:
+                    source.read(4096)
+            except UnicodeDecodeError:
+                valid = False
+
+    if not valid:
+        raise ValueError("File content does not match its declared extension")
 
 def detect_file_type(filename: str) -> str:
     ext = os.path.splitext(filename)[1].lower()
