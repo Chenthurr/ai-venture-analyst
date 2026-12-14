@@ -17,7 +17,7 @@ def register(payload: schemas.UserCreate, db: Session = Depends(get_db)):
     normalized_email = str(payload.email).strip().lower()
     existing = db.query(models.User).filter(func.lower(models.User.email) == normalized_email).first()
     if existing:
-        raise HTTPException(status_code=400, detail="An account with this email already exists")
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
 
     user = models.User(
         email=normalized_email,
