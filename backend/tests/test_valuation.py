@@ -228,3 +228,21 @@ def test_berkus_discloses_score_based_adaptation():
     result = berkus_method(AVERAGE_SCORES)
     assert "score-based adaptation" in result["notes"]
     assert "not a milestone-by-milestone" in result["notes"]
+
+
+def test_dcf_discloses_opex_growth_and_cash_tax_assumptions():
+    fs = make_snapshot(
+        monthly_revenue=100_000,
+        monthly_cogs=20_000,
+        monthly_operating_expenses=40_000,
+        projected_annual_growth_rate=0.20,
+        discount_rate=0.35,
+        years_to_exit=2,
+    )
+    result = dcf_method(fs)
+    details = result["details"]
+    assert details["opex_growth_rate"] == pytest.approx(0.10)
+    assert details["yearly_projection"][0]["operating_expenses"] == pytest.approx(480_000 * 1.10)
+    assert details["yearly_projection"][1]["operating_expenses"] == pytest.approx(480_000 * 1.10**2)
+    assert "excludes NOL carryforwards" in details["cash_tax_assumption"]
+    assert "half the projected revenue growth rate" in details["opex_growth_assumption"]
