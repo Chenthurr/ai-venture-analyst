@@ -200,6 +200,7 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
     growth = fs.projected_annual_growth_rate
     terminal_growth = 0.03
     tax_rate = fs.tax_rate if fs.tax_rate is not None else 0.25
+    opex_growth_rate = growth / 2
 
     yearly_cash_flows = []
     revenue = current_arr
@@ -208,7 +209,7 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
         revenue *= (1 + growth)
         scale = revenue / current_arr if current_arr > 0 else 1.0
         gross_profit = revenue * gross_margin
-        year_opex = opex_annual * ((1 + growth / 2) ** year)
+        year_opex = opex_annual * ((1 + opex_growth_rate) ** year)
         ebit = gross_profit - year_opex
         cash_taxes = max(ebit, 0.0) * tax_rate
         depreciation = (fs.annual_depreciation_amortization or 0.0) * scale
@@ -222,6 +223,8 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
         yearly_cash_flows.append({
             "year": year,
             "revenue": round(revenue, 2),
+            "gross_profit": round(gross_profit, 2),
+            "operating_expenses": round(year_opex, 2),
             "ebit": round(ebit, 2),
             "cash_taxes": round(cash_taxes, 2),
             "depreciation_amortization": round(depreciation, 2),
@@ -246,6 +249,11 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
             "cash_flow_definition": "Unlevered free cash flow",
             "gross_margin_used": round(gross_margin, 3),
             "tax_rate": tax_rate,
+            "cash_tax_assumption": "max(EBIT, 0) × tax rate; excludes NOL carryforwards and interest expense",
+            "opex_growth_rate": opex_growth_rate,
+            "opex_growth_assumption": "Operating expenses grow at half the projected revenue growth rate",
+            "working_capital_assumption": "Annual change in NWC scales with projected revenue; positive values consume cash",
+            "capex_and_da_assumption": "Annual CapEx and D&A scale with projected revenue",
             "discount_rate": discount_rate,
             "terminal_growth_rate": terminal_growth,
             "terminal_spread": round(terminal_spread, 4),
@@ -261,8 +269,10 @@ def dcf_method(fs: FinancialSnapshot) -> dict:
         },
         "notes": (
             "Unlevered FCF = EBIT - cash taxes + D&A - CapEx - change in NWC. "
-            "D&A, CapEx and working-capital assumptions scale with projected revenue. "
-            "The Gordon Growth terminal value is omitted when the discount-rate spread "
+            "Operating expenses grow at half the projected revenue growth rate. D&A, CapEx "
+            "and working-capital assumptions scale with projected revenue. Cash taxes are "
+            "approximated as positive EBIT times the tax rate and exclude NOL carryforwards "
+            "and interest expense. The Gordon Growth terminal value is omitted when the discount-rate spread "
             "over terminal growth is below 2 percentage points. Enterprise value is not "
             "bridged to equity value because debt and excess cash are not collected."
         ),
