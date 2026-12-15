@@ -15,20 +15,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Create source ZIP
-        run: |
-          zip -r ai-venture-analyst-source.zip . \
-            -x ".git/*" \
-               "*/node_modules/*" \
-               "*/.next/*" \
-               "*/.venv/*" \
-               "*/__pycache__/*" \
-               "*/.pytest_cache/*" \
-               "*/uploads/*" \
-               "*.pyc" \\
-               ".env" \\
-               "*/.env" \\
-               "*/.env.local" \\
-               "*/.env.production"
+        run: >-
+          zip -r ai-venture-analyst-source.zip . -x ".git/*" "*/node_modules/*" "*/.next/*" "*/.venv/*" "*/__pycache__/*" "*/.pytest_cache/*" "*/uploads/*" "*.pyc" ".env" "*/.env" "*/.env.local" "*/.env.production"
       - name: Upload source ZIP
         uses: actions/upload-artifact@v4
         with:
