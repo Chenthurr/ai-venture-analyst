@@ -6,7 +6,7 @@ import { Input, Button, SectionLabel } from "@/components/ui";
 const FIELDS: { key: string; label: string; step?: string }[] = [
   { key: "monthly_revenue", label: "Monthly Revenue ($)" },
   { key: "monthly_cogs", label: "Monthly COGS ($)" },
-  { key: "monthly_operating_expenses", label: "Monthly OpEx ($)" },
+  { key: "monthly_operating_expenses", label: "Monthly OpEx ($; include D&A if recorded in your P&L)" },
   { key: "cash_balance", label: "Cash Balance ($)" },
   { key: "new_customers_this_month", label: "New Customers (this month)" },
   { key: "total_customers", label: "Customers at Start of Month (churn denominator)" },
