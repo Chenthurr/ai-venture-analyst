@@ -24,7 +24,11 @@ jobs:
                "*/__pycache__/*" \
                "*/.pytest_cache/*" \
                "*/uploads/*" \
-               "*.pyc"
+               "*.pyc" \\
+               ".env" \\
+               "*/.env" \\
+               "*/.env.local" \\
+               "*/.env.production"
       - name: Upload source ZIP
         uses: actions/upload-artifact@v4
         with:
