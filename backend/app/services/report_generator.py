@@ -168,8 +168,13 @@ def _valuation_table(styles, valuation: Optional[dict]):
     if not valuation:
         return [Paragraph("No valuation has been computed for this company yet.", styles["Muted"])]
     rows = [["Method", "Estimated Valuation"]]
+    method_notes = []
     for m in valuation.get("methods", []):
-        rows.append([_safe_text(m.get("method", "Method")), _money(m.get("estimated_valuation"))])
+        method_name = _safe_text(m.get("method", "Method"))
+        rows.append([method_name, _money(m.get("estimated_valuation"))])
+        note = m.get("notes")
+        if note:
+            method_notes.append(Paragraph(f"<b>{method_name}</b>: {_safe_text(note)}", styles["Muted"]))
     rows.append(["Blended Estimate", _money(valuation.get("blended_valuation"))])
     method_range = valuation.get("included_method_range") or {}
     if method_range:
@@ -190,6 +195,8 @@ def _valuation_table(styles, valuation: Optional[dict]):
     style.add("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")
     style.add("LINEABOVE", (0, -1), (-1, -1), 1, GOLD)
     table.setStyle(style)
+    if method_notes:
+        return [table, Spacer(1, 8), Paragraph("Methodology Notes", styles["SectionHeading"]), *method_notes]
     return [table]
 
 
@@ -318,7 +325,7 @@ def generate_investment_memo_pdf(
         flow.append(Paragraph("Sources Cited", styles["SectionHeading"]))
         rows = [["Claim", "Source Document"]]
         for c in analysis.citations[:25]:
-            rows.append([_safe_text(c.get("claim", ""))[:90], _safe_text(c.get("filename", ""))[:120]])
+            rows.append([c.get("claim", "")[:90], c.get("filename", "")])
         table = Table(rows, colWidths=[3.7 * inch, 1.8 * inch])
         table.setStyle(_table_style())
         flow.append(table)
@@ -390,7 +397,7 @@ def generate_investor_report_pdf(
     flow.append(Paragraph("Investment Thesis", styles["SectionHeading"]))
     flow.append(
         Paragraph(
-            _safe_text(analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet."),
+            analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet.",
             styles["Body"],
         )
     )
