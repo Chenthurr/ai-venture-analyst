@@ -1,0 +1,34 @@
+name: Package source archive
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Create source ZIP
+        run: |
+          zip -r ai-venture-analyst-source.zip . \
+            -x ".git/*" \
+               "*/node_modules/*" \
+               "*/.next/*" \
+               "*/.venv/*" \
+               "*/__pycache__/*" \
+               "*/.pytest_cache/*" \
+               "*/uploads/*" \
+               "*.pyc"
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-venture-analyst-source
+          path: ai-venture-analyst-source.zip
+          if-no-files-found: error
+          retention-days: 14
