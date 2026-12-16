@@ -23,6 +23,8 @@ MAX_ARCHIVE_ENTRIES = 5_000
 MAX_ARCHIVE_UNCOMPRESSED_BYTES = 150 * 1024 * 1024
 MAX_ARCHIVE_ENTRY_BYTES = 50 * 1024 * 1024
 MAX_COMPRESSION_RATIO = 500
+MAX_XLSX_SHEETS = 100
+MAX_XLSX_CELLS = 500_000
 
 
 
@@ -129,23 +131,37 @@ def parse_xlsx(file_path: str) -> Tuple[str, List[List[List[str]]]]:
     wb = openpyxl.load_workbook(file_path, data_only=True, read_only=True)
     all_tables: List[List[List[str]]] = []
     text_parts = []
-    for sheet in wb.worksheets:
-        rows = []
-        if sheet.max_row and sheet.max_row > 10_000:
-            raise ValueError(f"Spreadsheet sheet '{sheet.title}' exceeds 10,000 rows")
-        if sheet.max_column and sheet.max_column > 200:
-            raise ValueError(f"Spreadsheet sheet '{sheet.title}' exceeds 200 columns")
-        for row in sheet.iter_rows(values_only=True, max_row=10_000, max_col=200):
-            rows.append(["" if c is None else str(c) for c in row])
-        # Trim fully empty trailing rows
-        while rows and all(cell == "" for cell in rows[-1]):
-            rows.pop()
-        if rows:
-            all_tables.append(rows)
-            text_parts.append(f"\n--- Sheet: {sheet.title} ---\n")
-            for row in rows[:200]:  # cap for very large sheets
-                text_parts.append(" | ".join(row))
-    wb.close()
+    total_cells = 0
+    try:
+        if len(wb.worksheets) > MAX_XLSX_SHEETS:
+            raise ValueError(f"Spreadsheet contains more than {MAX_XLSX_SHEETS} worksheets")
+
+        for sheet in wb.worksheets:
+            rows = []
+            if sheet.max_row and sheet.max_row > 10_000:
+                raise ValueError(f"Spreadsheet sheet '{sheet.title}' exceeds 10,000 rows")
+            if sheet.max_column and sheet.max_column > 200:
+                raise ValueError(f"Spreadsheet sheet '{sheet.title}' exceeds 200 columns")
+
+            for row in sheet.iter_rows(values_only=True, max_row=10_000, max_col=200):
+                total_cells += len(row)
+                if total_cells > MAX_XLSX_CELLS:
+                    raise ValueError(
+                        f"Spreadsheet exceeds the {MAX_XLSX_CELLS:,}-cell extraction limit"
+                    )
+                rows.append(["" if cell is None else str(cell) for cell in row])
+
+            # Trim fully empty trailing rows
+            while rows and all(cell == "" for cell in rows[-1]):
+                rows.pop()
+            if rows:
+                all_tables.append(rows)
+                text_parts.append(f"\n--- Sheet: {sheet.title} ---\n")
+                for row in rows[:200]:  # cap text sent to retrieval for each sheet
+                    text_parts.append(" | ".join(row))
+    finally:
+        wb.close()
+
     return "\n".join(text_parts), all_tables
 
 
