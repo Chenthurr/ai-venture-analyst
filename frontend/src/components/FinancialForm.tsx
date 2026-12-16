@@ -64,9 +64,14 @@ export function FinancialForm({
   onSubmit: (values: Record<string, number>) => void;
   submitting?: boolean;
 }) {
-  const [values, setValues] = useState<Record<string, number>>({
-    ...DEFAULTS,
-    ...(initial || {}),
+  const [values, setValues] = useState<Record<string, number>>(() => {
+    // Only keep known input fields (the API record also carries id, created_at, etc.)
+    const saved: Record<string, number> = {};
+    for (const f of FIELDS) {
+      const v = initial?.[f.key];
+      if (typeof v === "number" && Number.isFinite(v)) saved[f.key] = v;
+    }
+    return { ...DEFAULTS, ...saved };
   });
 
   return (
