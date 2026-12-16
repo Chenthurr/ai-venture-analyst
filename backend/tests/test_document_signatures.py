@@ -40,3 +40,32 @@ def test_office_document_rejects_zip_bomb_ratio(tmp_path: Path):
 
     with pytest.raises(ValueError, match="compression ratio"):
         validate_file_signature(str(path), "suspicious.xlsx")
+
+def test_xlsx_parser_enforces_total_cell_budget(tmp_path: Path, monkeypatch):
+    import openpyxl
+    from app.services import document_parser
+
+    path = tmp_path / "large.xlsx"
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.append(["a", "b", "c"])
+    sheet.append(["d", "e", "f"])
+    workbook.save(path)
+
+    monkeypatch.setattr(document_parser, "MAX_XLSX_CELLS", 4)
+    with pytest.raises(ValueError, match="cell extraction limit"):
+        document_parser.parse_xlsx(str(path))
+
+
+def test_xlsx_parser_enforces_worksheet_count(tmp_path: Path, monkeypatch):
+    import openpyxl
+    from app.services import document_parser
+
+    path = tmp_path / "many_sheets.xlsx"
+    workbook = openpyxl.Workbook()
+    workbook.create_sheet("Second")
+    workbook.save(path)
+
+    monkeypatch.setattr(document_parser, "MAX_XLSX_SHEETS", 1)
+    with pytest.raises(ValueError, match="worksheets"):
+        document_parser.parse_xlsx(str(path))
