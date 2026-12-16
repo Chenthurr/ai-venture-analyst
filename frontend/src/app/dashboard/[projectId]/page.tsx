@@ -11,6 +11,7 @@ import { SwotMatrix } from "@/components/SwotMatrix";
 import { ScoreBars } from "@/components/ScoreBars";
 import { RiskRadar } from "@/components/RiskRadar";
 import { FinancialForm } from "@/components/FinancialForm";
+import { Markdown } from "@/components/Markdown";
 import { FinancialMetricsPanel } from "@/components/FinancialMetricsPanel";
 import { ValuationPanel } from "@/components/ValuationPanel";
 import { DocumentUploader } from "@/components/DocumentUploader";
@@ -172,6 +173,7 @@ export default function ProjectDetailPage() {
         {/* 02 Financials input */}
         <section>
           <FinancialForm
+            key={financials?.id ?? "new"} // remount once saved values load so the form is prefilled
             initial={financials || undefined}
             submitting={financialsMutation.isPending}
             onSubmit={(values) => financialsMutation.mutate(values)}
@@ -219,9 +221,9 @@ export default function ProjectDetailPage() {
           <section>
             <SectionLabel number="—" title="Full Investment Memo" />
             <Card className="p-6 prose-invert">
-              <pre className="whitespace-pre-wrap font-body text-sm text-paper-muted leading-relaxed">
-                {analysis.investment_memo}
-              </pre>
+              <div className="font-body text-sm text-paper-muted leading-relaxed">
+                <Markdown source={analysis.investment_memo} />
+              </div>
             </Card>
           </section>
         )}
