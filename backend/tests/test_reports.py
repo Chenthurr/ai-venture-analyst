@@ -137,3 +137,33 @@ def test_pdf_valuation_table_includes_methodology_notes():
     extracted = " ".join(page.extract_text() or "" for page in PdfReader(BytesIO(pdf_bytes)).pages)
     assert "Methodology Notes" in extracted
     assert "half the projected revenue growth rate" in extracted
+
+
+def test_investor_report_and_citations_escape_untrusted_markup():
+    from io import BytesIO
+    from pypdf import PdfReader
+
+    project = make_project()
+    analysis = make_analysis(
+        executive_summary="A <b>bold</b> investor claim & text",
+        citations=[{
+            "claim": "</para><para>Injected citation claim",
+            "filename": "<img src=x onerror=alert(1)>",
+        }],
+    )
+    investor_pdf = report_generator.generate_investor_report_pdf(
+        project, analysis, analysis.financial_metrics, analysis.valuation
+    )
+    memo_pdf = report_generator.generate_investment_memo_pdf(
+        project, analysis, analysis.financial_metrics, analysis.valuation
+    )
+
+    investor_text = " ".join(
+        page.extract_text() or "" for page in PdfReader(BytesIO(investor_pdf)).pages
+    )
+    memo_text = " ".join(
+        page.extract_text() or "" for page in PdfReader(BytesIO(memo_pdf)).pages
+    )
+    assert "<b>bold</b>" in investor_text
+    assert "Injected citation claim" in memo_text
+    assert "<img src=x onerror=alert(1)>" in memo_text
