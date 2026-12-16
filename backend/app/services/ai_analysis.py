@@ -14,6 +14,7 @@ grounded-generation core is proven out (see README "Roadmap").
 from __future__ import annotations
 
 import json
+import logging
 from math import isfinite
 from typing import Dict, List
 
@@ -21,7 +22,10 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.config import settings
-from app.services.embeddings import get_openai_client, hybrid_search
+from app.services.document_parser import chunk_text
+from app.services.embeddings import embed_texts, get_openai_client, hybrid_search
+
+logger = logging.getLogger(__name__)
 
 SCORE_CATEGORIES = [
     "founder_strength",
@@ -152,7 +156,62 @@ def build_context_block(project: models.Project, financial_metrics: dict) -> str
     return "\n".join(parts)
 
 
+
+def embed_pending_documents(db: Session, project_id: str) -> int:
+    """Chunk + embed documents that were parsed but never embedded.
+
+    Documents uploaded before OPENAI_API_KEY was configured (or whose embedding
+    call failed) would otherwise be silently ignored by retrieval forever.
+    Failures are logged and skipped so one bad document cannot block analysis.
+    Returns the number of documents newly embedded.
+    """
+    if not settings.openai_api_key:
+        return 0
+    pending = (
+        db.query(models.Document)
+        .filter(
+            models.Document.project_id == project_id,
+            models.Document.status.in_(["parsed", "failed"]),
+            models.Document.extracted_text.isnot(None),
+        )
+        .all()
+    )
+    embedded = 0
+    for doc in pending:
+        already = (
+            db.query(models.DocumentChunk.id)
+            .filter(models.DocumentChunk.document_id == doc.id)
+            .first()
+        )
+        if already:
+            continue
+        chunks = chunk_text(doc.extracted_text or "")
+        if not chunks:
+            continue
+        try:
+            vectors = embed_texts(chunks)
+            if len(vectors) != len(chunks):
+                raise RuntimeError("Embedding service returned an incomplete batch")
+            for i, (content, vector) in enumerate(zip(chunks, vectors)):
+                db.add(models.DocumentChunk(
+                    document_id=doc.id,
+                    project_id=project_id,
+                    chunk_index=i,
+                    content=content,
+                    embedding=vector,
+                ))
+            doc.status = "embedded"
+            doc.error_message = None
+            db.commit()
+            embedded += 1
+        except Exception:  # noqa: BLE001
+            logger.exception("Deferred embedding failed for document %s", doc.id)
+            db.rollback()
+    return embedded
+
+
 def gather_all_chunks(db: Session, project_id: str) -> List[dict]:
+    embed_pending_documents(db, project_id)
     chunks = (
         db.query(models.DocumentChunk, models.Document.filename)
         .join(models.Document, models.DocumentChunk.document_id == models.Document.id)
