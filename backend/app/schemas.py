@@ -201,6 +201,7 @@ class AnalysisOut(BaseModel):
     executive_summary: Optional[str]
     swot: Optional[Dict[str, Any]]
     scores: Optional[Dict[str, Any]]
+    risk_scores: Optional[Dict[str, Any]] = None
     investment_memo: Optional[str]
     citations: Optional[List[Dict[str, Any]]]
     financial_metrics: Optional[Dict[str, Any]]
@@ -208,7 +209,7 @@ class AnalysisOut(BaseModel):
     model_used: Optional[str]
     created_at: datetime
 
-    model_config = {"from_attributes": True}
+    model_config = {"from_attributes": True, "protected_namespaces": ()}
 
 
 class ChatRequest(BaseModel):
