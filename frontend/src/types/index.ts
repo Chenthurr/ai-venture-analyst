@@ -113,6 +113,7 @@ export interface AnalysisReport {
   executive_summary: string | null;
   swot: SwotData | null;
   scores: Record<string, ScoreEntry> | null;
+  risk_scores: Record<string, ScoreEntry> | null;
   investment_memo: string | null;
   citations: Citation[] | null;
   financial_metrics: FinancialMetrics | null;
