@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import io
 from html import escape
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from reportlab.lib import colors
@@ -134,7 +134,7 @@ def _header_block(styles, project: models.Project, report_title: str):
         Paragraph(
             f"{report_title} &nbsp;·&nbsp; {_safe_text(project.industry or 'Industry unspecified')} "
             f"&nbsp;·&nbsp; {_safe_text(project.stage or 'Stage unspecified')} &nbsp;·&nbsp; "
-            f"Generated {datetime.utcnow().strftime('%B %d, %Y')}",
+            f"Generated {datetime.now(timezone.utc).strftime('%B %d, %Y')}",
             styles["MemoSubtitle"],
         ),
     ]
@@ -325,7 +325,7 @@ def generate_investment_memo_pdf(
         flow.append(Paragraph("Sources Cited", styles["SectionHeading"]))
         rows = [["Claim", "Source Document"]]
         for c in analysis.citations[:25]:
-            rows.append([c.get("claim", "")[:90], c.get("filename", "")])
+            rows.append([_safe_text(str(c.get("claim") or "")[:90]), _safe_text(c.get("filename", ""))])
         table = Table(rows, colWidths=[3.7 * inch, 1.8 * inch])
         table.setStyle(_table_style())
         flow.append(table)
@@ -397,7 +397,7 @@ def generate_investor_report_pdf(
     flow.append(Paragraph("Investment Thesis", styles["SectionHeading"]))
     flow.append(
         Paragraph(
-            analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet.",
+            _safe_text(analysis.executive_summary if analysis and analysis.executive_summary else "No AI analysis has been run yet."),
             styles["Body"],
         )
     )
