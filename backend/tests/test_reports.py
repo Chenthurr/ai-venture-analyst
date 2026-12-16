@@ -166,4 +166,4 @@ def test_investor_report_and_citations_escape_untrusted_markup():
     )
     assert "<b>bold</b>" in investor_text
     assert "Injected citation claim" in memo_text
-    assert "<img src=x onerror=alert(1)>" in memo_text
+    assert "&lt;img src=x onerror=alert(1)&gt;" in memo_text
